@@ -41,3 +41,16 @@ test("filters by year and counts streaks", () => {
   assert.strictEqual(s.total, 2);
   assert.strictEqual(s.time.streak, 2);
 });
+
+test("handles PowerShell files: CRLF, backslash paths, backtick continuation", () => {
+  const entries = parseHistory("\uFEFFcd C:\\code\\app\r\ngit log `\r\n--oneline\r\n", "ConsoleHost_history.txt");
+  assert.strictEqual(entries.length, 2);
+  assert.deepStrictEqual(analyze(entries).dirs, [["C:\\code\\app", 1]]);
+});
+
+test("aliases count toward their genre and subcommands", () => {
+  const s = analyze(parseHistory(Array(12).fill("gs push").join("\n")), null, { gs: "git" });
+  assert.strictEqual(s.categories[0][0], "Version control");
+  assert.strictEqual(s.tool.name, "git");
+  assert.strictEqual(GENRES[s.bubbles[0][2]], "Version control");
+});
