@@ -57,3 +57,24 @@ def find_histories(home=None):
             found.setdefault(Path(p).resolve(), Path(p))
     return list(found.values())
 
+
+def find_aliases(home=None):
+    """Map alias name to the program it runs. Rc files are read, never executed.
+
+    Only the program name is kept, so nothing else in an alias leaves this process.
+    """
+    home = home or Path.home()
+    pattern = re.compile(
+        r"""^\s*(?:alias|abbr(?:\s+(?:-a|--add))?)\s+(?:-g\s+)?([\w.-]+)(?:=|\s+)["']?"""
+        r"""(?:(?:sudo|command|env)\s+)?([A-Za-z][\w.+-]*)""",
+        re.MULTILINE,
+    )
+    aliases = {}
+    for name in RC_FILES:
+        try:
+            text = (home / name).read_text(errors="replace")
+        except OSError:
+            continue
+        aliases.update(pattern.findall(text))
+    return aliases
+
