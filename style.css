@@ -20,3 +20,43 @@ button, select, summary { font: 500 .72rem var(--mono); color: inherit; cursor: 
 button, select { background: none; border: 1.5px solid currentColor; border-radius: 99px; padding: .55rem .9rem; }
 button:hover { background: var(--fg, var(--ink)); color: var(--bg, var(--paper)); }
 :focus-visible { outline: 3px solid var(--accent, var(--red)); outline-offset: 3px; }
+
+/* ---------- the letter ---------- */
+#start { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+#letter { min-width: 0; max-width: 48rem; align-self: center; padding: clamp(2rem, 6vh, 4rem) clamp(1.25rem, 5vw, 5rem); }
+#letter p { font-weight: 400; font-size: clamp(1.05rem, min(.8rem + 1vw, 2.7vh), 1.6rem); line-height: 1.45; margin-bottom: .9em; text-wrap: pretty; }
+#letter .postmark b { font-weight: 800; margin-right: auto; }
+#letter .postmark { display: flex; justify-content: flex-end; gap: 1rem; flex-wrap: wrap; font: 400 .68rem var(--mono); margin-bottom: 2.5rem; }
+#letter .hello { font-size: clamp(2.4rem, min(1.5rem + 4vw, 9vh), 5.5rem); font-weight: 700; line-height: 1.05; margin-bottom: .5em; }
+#name { border-bottom: .07em dashed color-mix(in srgb, var(--red) 70%, transparent); outline-offset: .1em; cursor: text; overflow-wrap: anywhere; }
+#letter code { font: 600 .82em var(--mono); background: linear-gradient(transparent 62%, color-mix(in srgb, var(--sun) 75%, transparent) 0); padding: 0 .15em; overflow-wrap: anywhere; }
+#drop { cursor: pointer; color: #b3260a; text-decoration: underline; text-decoration-thickness: .1em; text-underline-offset: .18em; }
+#drop:hover, #drop.over, #drop:focus-within { background: var(--sun); color: var(--ink); }
+#drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#open { font: 700 1.3rem var(--display); border-radius: 0; border: 0; background: var(--ink); color: var(--paper); padding: .8rem 1.5rem; margin: .4rem 0 1.4rem; }
+#open:hover { background: var(--red); color: var(--ink); }
+#letter #sign { margin-top: 1.2em; }
+#sign b { font-size: 1.5em; display: inline-block; rotate: -2deg; color: #b3260a; }
+#letter .ps { font: 400 .72rem/1.8 var(--mono); }
+button.link { border: 0; padding: 0; text-decoration: underline; border-radius: 0; }
+button.link:hover { background: none; color: #b3260a; }
+details { font: 400 .68rem/1.7 var(--mono); }
+#letter details p { font: inherit; }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem 1rem; margin: .75rem 0; }
+dd { overflow-wrap: anywhere; }
+#letter #error:empty { display: none; }
+#letter #error { color: #b3260a; font: 500 .8rem var(--mono); }
+
+.heap { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; min-width: 0; }
+#pile { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+#pile span { position: absolute; left: 0; top: 0; font-family: var(--mono); font-weight: 700; line-height: 1; white-space: nowrap; padding: .38em .5em; border: 2px solid var(--ink); border-radius: .22em; cursor: grab; touch-action: none; user-select: none; will-change: transform; }
+#pile span:active { cursor: grabbing; }
+#pilenote { font: 400 .68rem var(--mono); text-align: center; padding: .8rem 1rem; border-top: 2px solid var(--ink); background: var(--paper); }
+/* the shell writes the letter a word at a time */
+.w { animation: ink .35s both; }
+@keyframes ink { from { opacity: 0; } }
+#letter #open { animation: ink .4s both; }
+@media (max-width: 900px) {
+  #start { grid-template-columns: minmax(0, 1fr); }
+  .heap { position: static; height: 62vh; }
+}
