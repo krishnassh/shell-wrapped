@@ -120,6 +120,44 @@
     return { name, args: words.slice(i + 1), sudo };
   }
 
+  const CATEGORIES = {
+    "Version control": "git gh glab lazygit tig hg svn jj",
+    "Navigation": "cd ls ll la l z zi tree pwd exa eza lsd pushd popd ranger yazi lf nnn dir Set-Location Get-ChildItem sl gci",
+    "Editing": "vim nvim vi nano emacs code cursor hx micro subl zed notepad kak",
+    "Packages": "apt apt-get pacman yay paru dnf yum zypper apk brew port xbps-install xbps-query xbps-remove pip pip3 pipx npm pnpm yarn bun npx bunx uv gem composer flatpak snap nix winget choco scoop Install-Module",
+    "Building & running": "make cmake ninja meson cargo go rustc gcc g++ clang python python3 py node deno java javac mvn gradle dotnet ruby php swift flutter ./script xbps-src",
+    "Files": "cp mv rm mkdir rmdir touch cat less more head tail bat chmod chown ln tar unzip zip 7z find fd du df stat file open xdg-open Copy-Item Move-Item Remove-Item New-Item Get-Content",
+    "Search & text": "grep rg ag sed awk jq yq sort uniq wc cut tr fzf xargs diff Select-String findstr",
+    "Network": "curl wget ssh scp sftp rsync ping nmap dig nc ip ifconfig netstat ss traceroute mosh Invoke-WebRequest iwr",
+    "Containers & cloud": "docker podman docker-compose kubectl k9s helm terraform ansible aws gcloud az vercel wrangler fly flyctl heroku",
+    "System": "systemctl sv service ps top htop btop kill pkill killall mount umount journalctl dmesg reboot shutdown poweroff lsblk free uname lsof crontab Get-Process Stop-Process",
+    "AI tools": "claude codex aider ollama gemini opencode llm",
+    "Shell housekeeping": "clear cls exit logout history alias unalias export source echo printf man which type set unset fg bg jobs . reset Clear-Host",
+  };
+  const OTHER = "Everything else";
+  const CATEGORY_OF = new Map();
+  for (const [cat, names] of Object.entries(CATEGORIES)) for (const n of names.split(" ")) CATEGORY_OF.set(n, cat);
+  const GENRES = [...Object.keys(CATEGORIES), OTHER];
+  // Aliases so common that they are safe to assume when no rc file says otherwise.
+  const USUAL_ALIASES = { g: "git", v: "vim", nv: "nvim", k: "kubectl", tf: "terraform", lg: "lazygit", cl: "clear" };
+
+  // Name, blurb, and the share of commands a typical user spends in that genre.
+  const PERSONAS = {
+    "Version control": ["The Archivist", "Nothing happens unless it is committed.", 0.15],
+    "Navigation": ["The Cartographer", "You look around before you touch anything.", 0.3],
+    "Editing": ["The Wordsmith", "You live in the editor and visit the shell.", 0.08],
+    "Packages": ["The Collector", "There is always one more thing to install.", 0.05],
+    "Building & running": ["The Machinist", "Build it, run it, glare at it, repeat.", 0.08],
+    "Files": ["The Curator", "Everything has a place. You keep moving it there.", 0.12],
+    "Search & text": ["The Detective", "Somewhere in there is the line you want.", 0.05],
+    "Network": ["The Operator", "Your machine is a doorway to other machines.", 0.04],
+    "Containers & cloud": ["The Harbourmaster", "It works in your container.", 0.04],
+    "System": ["The Mechanic", "The hood is permanently open.", 0.05],
+    "AI tools": ["The Conductor", "Why type commands when you can ask for them?", 0.04],
+  };
+
+  const SUBCOMMAND_TOOLS = new Set(["git", "gh", "docker", "podman", "kubectl", "npm", "pnpm", "yarn", "bun", "cargo", "go", "systemctl", "apt", "brew", "pip", "uv", "vercel", "terraform"]);
+
   const api = { parseHistory, segments, program, analyze, years, GENRES };
   if (typeof module !== "undefined") module.exports = api;
   else root.Wrapped = api;
