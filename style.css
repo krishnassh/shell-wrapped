@@ -60,3 +60,18 @@ dd { overflow-wrap: anywhere; }
   #start { grid-template-columns: minmax(0, 1fr); }
   .heap { position: static; height: 62vh; }
 }
+
+/* ---------- vinyl ---------- */
+.record {
+  aspect-ratio: 1; border-radius: 50%; position: relative; display: grid; place-items: center; container-type: inline-size;
+  background:
+    conic-gradient(from 20deg, transparent 0 8%, rgb(255 255 255 / .13) 13%, transparent 19% 58%, rgb(255 255 255 / .1) 63%, transparent 70%),
+    repeating-radial-gradient(circle, #181613 0 2px, #2b2823 3px, #181613 4px);
+  animation: spin 9s linear infinite;
+}
+.record::after { content: ""; position: absolute; width: 2.4%; aspect-ratio: 1; border-radius: 50%; background: var(--bg, var(--paper)); }
+.record .label {
+  width: 42%; aspect-ratio: 1; border-radius: 50%; background: var(--red); color: var(--ink);
+  display: grid; place-items: center; font-weight: 800; font-size: 8cqi; padding-bottom: 12cqi; white-space: nowrap;
+}
+@keyframes spin { to { rotate: 360deg; } }
