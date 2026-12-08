@@ -54,3 +54,20 @@ test("aliases count toward their genre and subcommands", () => {
   assert.strictEqual(s.tool.name, "git");
   assert.strictEqual(GENRES[s.bubbles[0][2]], "Version control");
 });
+
+test("alias ideas never contain paths, quotes or secrets", () => {
+  const lines = ["docker compose up", "curl -H 'Authorization: Bearer abc' x.io", "export TOKEN=abcdef123", "mysql -pHunter2secret"];
+  const s = analyze(parseHistory(lines.flatMap((l) => Array(6).fill(l)).join("\n")));
+  assert.deepStrictEqual(s.ideas.map((i) => i.line), ["docker compose up"]);
+});
+
+test("notices habits without exposing commit messages or arguments", () => {
+  const lines = [...Array(5).fill("ls"), "exit", "rm -rf build", 'git commit -m "wip"', 'git commit -am "fix"', 'git commit -m "secret launch"', "sudo !!"];
+  const { habits, firstCommand } = analyze(parseHistory(lines.join("\n")));
+  assert.deepStrictEqual(habits.rerun, { name: "ls", times: 5 });
+  assert.strictEqual(habits.lazyCommits, 2);
+  assert.strictEqual(habits.rmrf, 1);
+  assert.strictEqual(habits.goodbyes, 1);
+  assert.strictEqual(habits.sudoBang, 1);
+  assert.strictEqual(firstCommand, "ls");
+});
