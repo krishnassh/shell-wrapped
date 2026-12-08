@@ -149,3 +149,58 @@ h2 { font-size: clamp(1.8rem, 7cqmin, 4.6rem); line-height: 1; letter-spacing: -
 .choices button:disabled { cursor: default; }
 
 .art.record { width: min(100%, 44cqh); justify-self: center; }
+
+/* tracklist */
+.tracks { list-style: none; columns: 2 20rem; column-gap: 3rem; }
+.tracks li { display: flex; align-items: baseline; gap: .6rem; break-inside: avoid; padding: clamp(.25rem, .9cqh, .6rem) 0; border-bottom: 1.5px solid color-mix(in srgb, var(--fg) 30%, transparent); }
+.tracks .no { font: 500 .65rem var(--mono); width: 1.8rem; flex: none; }
+.tracks .name { font-weight: 700; font-size: clamp(1.2rem, 5cqmin, 3rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; line-height: 1.2; }
+.tracks .dots { flex: 1; border-bottom: 3px dotted currentColor; opacity: .35; min-width: 1rem; }
+.tracks .plays { font: 500 .75rem var(--mono); }
+
+svg.art { width: 100%; max-height: 60cqh; justify-self: center; overflow: visible; }
+svg text { font-family: var(--mono); fill: var(--fg); }
+.link-path { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.1s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.bubble { cursor: pointer; transform-box: fill-box; transform-origin: center; animation: pop .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes pop { from { scale: 0; } }
+.bubble:hover circle { stroke: var(--fg); stroke-width: 4; }
+.readout { font: 500 .8rem var(--mono); min-height: 1.4em; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font: 400 .65rem var(--mono); list-style: none; }
+.legend i { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border: 1px solid var(--fg); }
+
+.bars { list-style: none; display: grid; gap: clamp(.4rem, 1.4cqh, .9rem); }
+.bars li { position: relative; isolation: isolate; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: clamp(.45rem, 1.8cqh, 1.1rem) 1rem; border-bottom: 2px solid var(--fg); }
+.bars .name { position: relative; font-weight: 800; font-size: clamp(1.3rem, 5.5cqmin, 3rem); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bars small { position: relative; font: 600 .8rem var(--mono); }
+.bars .meter { z-index: -1; position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transform-origin: left; animation: grow .9s .3s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes grow { from { scale: 0 1; } }
+
+.tape { display: flex; height: min(38cqh, 20rem); border: 2px solid var(--fg); }
+.tape i { flex: 1 1 0; min-width: 0; transform-origin: bottom; animation: unroll .4s both; }
+@keyframes unroll { from { scale: 1 0; } }
+.ends { display: flex; justify-content: space-between; font: 400 .65rem var(--mono); margin-top: -.5rem; }
+
+.heat { max-width: 100%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+.heat i { aspect-ratio: 1; background: color-mix(in srgb, var(--fg) calc(var(--v) * 100%), color-mix(in srgb, var(--fg) 9%, transparent)); }
+
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.5px; background: var(--fg); border: 1.5px solid var(--fg); }
+.figures div { background: var(--bg); padding: clamp(.8rem, 3cqmin, 1.8rem); }
+.figures b { display: block; font-size: clamp(2.8rem, 11cqmin, 6rem); line-height: 1; font-stretch: 75%; }
+.figures span { font: 400 .7rem var(--mono); }
+
+.typo { font: 800 clamp(3rem, 17cqmin, 9rem)/1 var(--mono); font-stretch: 75%; min-height: 1em; white-space: nowrap; }
+.typo::after { content: ""; display: inline-block; width: .5ch; height: .9em; margin-left: .08em; background: var(--accent); vertical-align: -.08em; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.ideas { list-style: none; display: grid; gap: .7rem; }
+.ideas li { display: flex; gap: .8rem; align-items: center; justify-content: space-between; background: var(--ink); color: var(--paper); padding: .8rem 1rem; }
+.ideas code { font: 400 .75rem/1.6 var(--mono); overflow-wrap: anywhere; min-width: 0; }
+.ideas small { display: block; font: 400 .62rem var(--mono); color: var(--sun); }
+.ideas button { flex: none; color: var(--paper); }
+
+.emblem.art { max-height: 55cqh; }
+.emblem g { transform-origin: 0 0; animation: spin 40s linear infinite; }
+.emblem g:nth-child(even) { animation-direction: reverse; animation-duration: 28s; }
+
+canvas { display: block; max-width: 100%; max-height: 82cqh; margin: 0 auto; filter: drop-shadow(0 14px 18px rgb(0 0 0 / .3)); rotate: -1.5deg; }
