@@ -1,0 +1,22 @@
+@font-face { font-family: Brico; src: url(fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; }
+@font-face { font-family: Martian; src: url(fonts/martian.woff2) format("woff2"); font-weight: 100 800; font-stretch: 75% 112.5%; }
+
+:root {
+  --paper: #efe9dc; --ink: #181613; --red: #ff4b1f; --blue: #2434c9;
+  --sun: #ffc21a; --green: #17694a; --pink: #ff9dbb;
+  --display: Brico, "Arial Narrow", system-ui, sans-serif;
+  --mono: Martian, ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { background: var(--paper); }
+body { font-family: var(--display); color: var(--ink); min-height: 100dvh; }
+/* paper grain over everything */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 10; opacity: .35; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .35 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button, select, summary { font: 500 .72rem var(--mono); color: inherit; cursor: pointer; }
+button, select { background: none; border: 1.5px solid currentColor; border-radius: 99px; padding: .55rem .9rem; }
+button:hover { background: var(--fg, var(--ink)); color: var(--bg, var(--paper)); }
+:focus-visible { outline: 3px solid var(--accent, var(--red)); outline-offset: 3px; }
