@@ -97,6 +97,29 @@
     return { segs, pipes };
   }
 
+  const WRAPPERS = new Set(["sudo", "doas", "time", "nohup", "env", "command", "exec", "nice", "then", "do", "else", "if", "while", "until", "!", "{", "(", "builtin", "noglob"]);
+  const KEYWORDS = new Set(["for", "done", "fi", "esac", "case", "}", ")", "in", "select", "function", "[["]);
+  const SUDO_ARG_FLAGS = new Set(["-u", "-g", "-C", "-h", "-p"]);
+
+  // Strip wrappers and assignments; return {name, args, sudo} or null.
+  function program(words) {
+    let sudo = false, wrapped = false, i = 0;
+    for (; i < words.length; i++) {
+      const w = words[i];
+      if (/^[A-Za-z_]\w*\+?=/.test(w)) continue;
+      if (WRAPPERS.has(w)) { if (w === "sudo" || w === "doas") sudo = true; wrapped = true; continue; }
+      if (wrapped && w.startsWith("-")) { if (SUDO_ARG_FLAGS.has(w)) i++; continue; }
+      break;
+    }
+    let name = words[i];
+    if (!name) return sudo ? { name: "sudo", args: [], sudo } : null;
+    if (KEYWORDS.has(name)) return null;
+    if (/^\.[\/\\]/.test(name)) name = "./script";
+    else name = name.split(/[\/\\]/).pop().replace(/\.exe$/i, "");
+    if (!/^[A-Za-z0-9_.+\[:-]{1,30}$/.test(name)) return null;
+    return { name, args: words.slice(i + 1), sudo };
+  }
+
   const api = { parseHistory, segments, program, analyze, years, GENRES };
   if (typeof module !== "undefined") module.exports = api;
   else root.Wrapped = api;
