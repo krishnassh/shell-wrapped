@@ -22,3 +22,22 @@ test("finds programs behind wrappers, pipes, quotes and heredocs", () => {
   assert.deepStrictEqual(names("cat <<EOF > f\nrm not-a-command\nEOF\npwd"), ["cat", "pwd"]);
   assert.deepStrictEqual(names("ls # rm -rf"), ["ls"]);
 });
+
+test("computes stats, typos and never leaks arguments as subcommands", () => {
+  const lines = [...Array(20).fill("git status"), "gti status", "sudo apt update", "git https://user:secret@host", "cd src/"];
+  const s = analyze(parseHistory(lines.join("\n")));
+  assert.deepStrictEqual(s.top[0], ["git", 21]);
+  assert.deepStrictEqual(s.tool, { name: "git", subs: [["status", 20]] });
+  assert.deepStrictEqual(s.typos, [["gti", 1, "git"]]);
+  assert.deepStrictEqual(s.dirs, [["src", 1]]);
+  assert.strictEqual(s.sudo, 1);
+  assert.strictEqual(s.time, null);
+});
+
+test("filters by year and counts streaks", () => {
+  const at = (d) => `: ${Date.parse(d) / 1000}:0;ls`;
+  const entries = parseHistory([at("2025-05-01T12:00"), at("2026-03-01T12:00"), at("2026-03-02T12:00")].join("\n"));
+  const s = analyze(entries, 2026);
+  assert.strictEqual(s.total, 2);
+  assert.strictEqual(s.time.streak, 2);
+});
