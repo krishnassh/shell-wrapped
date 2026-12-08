@@ -99,3 +99,59 @@ def payload(histories):
     files = [{"name": p.name, "data": base64.b64encode(p.read_bytes()).decode()} for p in histories]
     return json.dumps({"files": files, "aliases": find_aliases(), "user": who()}).encode()
 
+
+def make_server(histories, token, port=0):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            url = urlsplit(self.path)
+            if url.path == "/history":
+                given = parse_qs(url.query).get("token", [""])[0]
+                if not secrets.compare_digest(given.encode(), token.encode()):
+                    return self.send_error(403)
+                body, kind = payload(histories), "application/json"
+            elif url.path in STATIC:
+                name, kind = STATIC[url.path]
+                body = (APP / name).read_bytes()
+            else:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    # Loopback only: the history must not be reachable from the network.
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("history", nargs="*", type=Path, help="history files (default: all that are found)")
+    parser.add_argument("--no-open", action="store_true", help="print the URL without opening a browser")
+    args = parser.parse_args()
+
+    histories = args.history or find_histories()
+    if not histories or not all(p.is_file() for p in histories):
+        sys.exit("No history file found. Pass one: python3 wrapped.py path/to/history")
+
+    token = secrets.token_urlsafe(16)
+    server = make_server(histories, token)
+    url = f"http://127.0.0.1:{server.server_address[1]}/?token={token}"
+    print("Reading " + ", ".join(map(str, histories)))
+    print(f"Open {url}\nPress Ctrl+C to quit.", flush=True)
+    if not args.no_open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print()
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
