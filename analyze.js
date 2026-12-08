@@ -183,6 +183,25 @@
   }
 
   // year: number to restrict to, or null for everything.
+  // Repeated lines worth an alias. Only lowercase words and flags qualify, so
+  // paths, URLs, quoted text and secrets can never be suggested.
+  function aliasIdeas(lines, taken) {
+    const safe = /^[a-z][a-z0-9-]*( (-{1,2}[A-Za-z][A-Za-z-]{0,20}|[a-z][a-z-]{0,15}))+$/;
+    const ideas = [];
+    const used = new Set(taken);
+    const worth = [...lines].filter(([l, c]) => c >= 5 && l.length >= 8 && safe.test(l) && CATEGORY_OF.has(l.replace(/^sudo /, "").split(" ")[0]));
+    worth.sort((a, b) => b[1] * b[0].length - a[1] * a[0].length);
+    for (const [line, count] of worth) {
+      const initials = line.split(" ").map((w) => w.replace(/^-+/, "")[0]).join("").toLowerCase();
+      let name = initials, n = 2;
+      while (used.has(name) || CATEGORY_OF.has(name)) name = initials + n++;
+      used.add(name);
+      ideas.push({ name, line, count, saved: (line.length - name.length) * count });
+      if (ideas.length === 4) break;
+    }
+    return ideas;
+  }
+
   const api = { parseHistory, segments, program, analyze, years, GENRES };
   if (typeof module !== "undefined") module.exports = api;
   else root.Wrapped = api;
