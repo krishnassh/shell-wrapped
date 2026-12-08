@@ -158,6 +158,31 @@
 
   const SUBCOMMAND_TOOLS = new Set(["git", "gh", "docker", "podman", "kubectl", "npm", "pnpm", "yarn", "bun", "cargo", "go", "systemctl", "apt", "brew", "pip", "uv", "vercel", "terraform"]);
 
+  // True if a is one edit (insert, delete, swap of neighbours) away from b.
+  // Substitutions are ignored: too many real commands differ by one letter.
+  function isTypo(a, b) {
+    if (a.length === b.length) {
+      let i = 0;
+      while (i < a.length && a[i] === b[i]) i++;
+      return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+    }
+    const [s, l] = a.length < b.length ? [a, b] : [b, a];
+    if (l.length - s.length !== 1) return false;
+    let i = 0;
+    while (i < s.length && s[i] === l[i]) i++;
+    return s.slice(i) === l.slice(i + 1);
+  }
+
+  const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+  const top = (map, n) => [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n);
+
+  function years(entries) {
+    const set = new Set();
+    for (const e of entries) if (e.time) set.add(new Date(e.time * 1000).getFullYear());
+    return [...set].sort((a, b) => b - a);
+  }
+
+  // year: number to restrict to, or null for everything.
   const api = { parseHistory, segments, program, analyze, years, GENRES };
   if (typeof module !== "undefined") module.exports = api;
   else root.Wrapped = api;
