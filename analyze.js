@@ -55,6 +55,48 @@
     return entries;
   }
 
+  // Split a command line into simple commands, respecting quotes.
+  function segments(cmd, ps = false) {
+    const segs = [];
+    let words = [], word = "", quote = null, pipes = 0, heredoc = null;
+    const endWord = () => { if (word) words.push(word); word = ""; };
+    const endSeg = () => { endWord(); if (words.length) segs.push(words); words = []; };
+    for (let i = 0; i < cmd.length; i++) {
+      const c = cmd[i];
+      if (quote) {
+        if (c === quote) quote = null;
+        else if (c === "\\" && quote === '"' && !ps) word += cmd[++i] || "";
+        else word += c;
+      } else if (c === "'" || c === '"') quote = c;
+      else if (c === "\\" && !ps) word += cmd[++i] || "";
+      else if (c === "#" && !word) {
+        while (i + 1 < cmd.length && cmd[i + 1] !== "\n") i++;
+      } else if (c === "<" && cmd[i + 1] === "<" && cmd[i + 2] !== "<") {
+        const m = /^<<-?\s*['"]?([A-Za-z_]\w*)['"]?/.exec(cmd.slice(i));
+        if (m) { heredoc = m[1]; i += m[0].length - 1; } else word += c;
+      } else if (c === "\n") {
+        endSeg();
+        if (heredoc) { // skip the heredoc body
+          const rest = cmd.slice(i + 1).split("\n");
+          const end = rest.findIndex((l) => l.trim() === heredoc);
+          if (end < 0) break;
+          i += rest.slice(0, end + 1).join("\n").length;
+          heredoc = null;
+        }
+      } else if (c === ";") endSeg();
+      else if (c === "|") {
+        if (cmd[i + 1] === "|") i++; else pipes++;
+        endSeg();
+      } else if (c === "&") {
+        if (cmd[i - 1] === ">" || cmd[i - 1] === "<" || cmd[i + 1] === ">") word += c;
+        else { if (cmd[i + 1] === "&") i++; endSeg(); }
+      } else if (c === " " || c === "\t") endWord();
+      else word += c;
+    }
+    endSeg();
+    return { segs, pipes };
+  }
+
   const api = { parseHistory, segments, program, analyze, years, GENRES };
   if (typeof module !== "undefined") module.exports = api;
   else root.Wrapped = api;
