@@ -123,3 +123,29 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
 h2 { font-size: clamp(1.8rem, 7cqmin, 4.6rem); line-height: 1; letter-spacing: -.025em; font-weight: 700; text-wrap: balance; }
 .note { font: 400 clamp(.78rem, 2.4cqmin, 1.15rem)/1.7 var(--mono); max-width: 40rem; }
 .giant { font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: 0; white-space: nowrap; width: max-content; padding-right: .08em; text-shadow: .035em .03em 0 var(--accent); }
+
+/* cover */
+.rain { position: absolute; inset: -10% -20%; display: flex; flex-direction: column; justify-content: space-between; rotate: -8deg; opacity: .17; pointer-events: none; user-select: none; }
+.rain div { white-space: nowrap; font: 800 clamp(2.5rem, 9vh, 6rem)/1 var(--display); font-stretch: 75%; width: max-content; animation: drift 80s linear infinite; }
+.rain div:nth-child(even) { animation-direction: reverse; color: transparent; -webkit-text-stroke: 1.5px var(--fg); }
+@keyframes drift { to { translate: -50% 0; } }
+.confessions { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 3rem; }
+.confessions li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; align-items: center; padding: clamp(.5rem, 1.8cqh, 1.2rem) 0; border-top: 2px solid var(--fg); }
+.confessions b { min-width: 2.7em; font-size: clamp(1.8rem, 7cqmin, 4rem); font-stretch: 75%; line-height: 1; white-space: nowrap; }
+.confessions span { font: 400 clamp(.72rem, 2cqmin, .95rem)/1.6 var(--mono); }
+
+.bands { display: flex; flex-direction: column; height: min(66cqh, 36rem); border: 2px solid var(--fg); }
+.bands div { flex-basis: 2.2rem; flex-shrink: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1rem; overflow: hidden; transform-origin: left; animation: grow .8s cubic-bezier(.2, .8, .2, 1) both; }
+.bands b { font-size: clamp(1rem, 4.5cqmin, 2.4rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; line-height: 1.2; }
+.bands small { font: 600 .75rem var(--mono); }
+
+.scene.over { position: relative; z-index: 1; text-align: center; justify-items: center; }
+
+/* quiz */
+.choices { display: grid; gap: .7rem; max-width: 30rem; width: 100%; }
+.choices button { font: 700 1.7rem var(--display); text-align: left; padding: .8rem 1.4rem; border-radius: .3rem; }
+.choices button.right { background: var(--fg); color: var(--bg); }
+.choices button.wrong { text-decoration: line-through; opacity: .45; }
+.choices button:disabled { cursor: default; }
+
+.art.record { width: min(100%, 44cqh); justify-self: center; }
