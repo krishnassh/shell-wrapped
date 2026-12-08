@@ -202,6 +202,141 @@
     return ideas;
   }
 
+  function analyze(entries, year = null, aliases = {}) {
+    if (year !== null) entries = entries.filter((e) => e.time && new Date(e.time * 1000).getFullYear() === year);
+    const commands = new Map(), subs = new Map(), cats = new Map(), dirs = new Map(), lines = new Map(), days = new Map();
+    const hours = new Array(24).fill(0), months = new Array(12).fill(0), weekdays = new Array(7).fill(0);
+    let invocations = 0, sudo = 0, pipes = 0, longestPipe = 1, longest = 0, keys = 0, timed = 0;
+    const known = { ...USUAL_ALIASES, ...aliases };
+    const resolve = (name) => (Object.hasOwn(known, name) ? known[name] : name);
+    const genreOf = (name) => CATEGORY_OF.get(name) || CATEGORY_OF.get(resolve(name)) || OTHER;
+    const firsts = []; // the first program of each line, in order
+    const habits = { goodbyes: 0, wipes: 0, rmrf: 0, sudoBang: 0, backtracks: 0, help: 0, lazyCommits: 0 };
+    // Only these exact commit messages are ever counted or shown.
+    const LAZY = new Set([".", "wip", "fix", "fixes", "fixed", "update", "updates", "changes", "stuff", "test", "asdf", "init"]);
+    let previous = null, inRow = 0, rerun = null;
+
+    for (const { cmd, time, ps } of entries) {
+      keys += cmd.length;
+      longest = Math.max(longest, cmd.length);
+      const line = cmd.trim();
+      bump(lines, line);
+      inRow = line === previous ? inRow + 1 : 1;
+      previous = line;
+      if (line === "sudo !!") habits.sudoBang++;
+      if (/^(cd )?\.\.(\/\.\.)*\/?$/.test(line)) habits.backtracks++;
+      const parsed = segments(cmd, ps);
+      let first = null;
+      pipes += parsed.pipes;
+      longestPipe = Math.max(longestPipe, parsed.pipes + 1);
+      for (const words of parsed.segs) {
+        const p = program(words);
+        if (!p) continue;
+        invocations++;
+        if (p.sudo) sudo++;
+        first ??= p.name;
+        bump(commands, p.name);
+        if (genreOf(p.name) !== OTHER) bump(cats, genreOf(p.name));
+        const tool = resolve(p.name);
+        if (tool === "exit" || tool === "logout") habits.goodbyes++;
+        if (tool === "clear" || tool === "cls" || tool === "Clear-Host") habits.wipes++;
+        if (tool === "man" || p.args.includes("--help")) habits.help++;
+        const flags = p.args.filter((a) => /^-[A-Za-z]+$/.test(a)).join("");
+        if (tool === "rm" && /r/i.test(flags) && flags.includes("f")) habits.rmrf++;
+        const m = p.args.findIndex((a) => /^-[a-z]*m$/.test(a));
+        if (tool === "git" && p.args[0] === "commit" && m > 0 && LAZY.has((p.args[m + 1] || "").toLowerCase())) habits.lazyCommits++;
+        if (inRow >= 4 && p.name === first && inRow > (rerun?.times || 0)) rerun = { name: p.name, times: inRow };
+        // Only plain words, so arguments such as URLs or secrets never show.
+        if (SUBCOMMAND_TOOLS.has(tool) && /^[a-z][a-z-]{0,19}$/.test(p.args[0] || "")) {
+          if (!subs.has(tool)) subs.set(tool, new Map());
+          bump(subs.get(tool), p.args[0]);
+        }
+        if (["cd", "Set-Location", "sl"].includes(p.name) && p.args[0] && !/^(-|\.\.?(\/\.\.)*\/?|~\/?|\/)$/.test(p.args[0])) {
+          bump(dirs, p.args[0].replace(/(?!^)\/+$/, ""));
+        }
+      }
+      if (first) firsts.push(first);
+      if (time) {
+        const d = new Date(time * 1000);
+        timed++;
+        hours[d.getHours()]++;
+        months[d.getMonth()]++;
+        weekdays[d.getDay()]++;
+        bump(days, `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+      }
+    }
+
+    const popular = top(commands, 15).filter(([n, c]) => n.length >= 3 && c >= 10);
+    const typos = [];
+    for (const [name, count] of commands) {
+      if (CATEGORY_OF.has(name) || Object.hasOwn(known, name) || name.length < 2) continue;
+      const meant = popular.find(([n, c]) => count <= c / 10 && isTypo(name, n));
+      if (meant) typos.push([name, count, meant[0]]);
+    }
+    typos.sort((a, b) => b[1] - a[1]);
+
+    let streak = 0, run = 0, prev = null;
+    for (const day of [...days.keys()].sort()) {
+      const t = Date.parse(day);
+      run = prev !== null && t - prev === 86400000 ? run + 1 : 1;
+      streak = Math.max(streak, run);
+      prev = t;
+    }
+
+    // Persona: the genre you lean into most compared with a typical user.
+    const all = [...cats.values()].reduce((a, b) => a + b, 0);
+    const [lean] = [...cats].filter(([c]) => PERSONAS[c])
+      .map(([c, n]) => [c, n / all / PERSONAS[c][2]]).sort((a, b) => b[1] - a[1]);
+    const [persona, tagline] = lean ? PERSONAS[lean[0]] : ["The Enigma", "Your commands defy classification."];
+
+    const ranked = top(commands, commands.size);
+    const toolSubs = ranked.map(([n]) => resolve(n)).find((n) => subs.has(n));
+
+    // What follows what, among the most used commands.
+    const nodes = ranked.slice(0, 8).map(([n]) => n);
+    const links = new Map();
+    for (let i = 1; i < firsts.length; i++) {
+      const a = nodes.indexOf(firsts[i - 1]), b = nodes.indexOf(firsts[i]);
+      if (a >= 0 && b >= 0 && a !== b) bump(links, `${a} ${b}`);
+    }
+    const flow = top(links, 14).map(([k, n]) => [...k.split(" ").map(Number), n]);
+    let habit = null;
+    if (flow.length) {
+      const [a, b, n] = flow[0];
+      habit = { from: nodes[a], to: nodes[b], share: Math.round((n / commands.get(nodes[a])) * 100), count: n };
+    }
+
+    const stripes = Math.min(firsts.length, 360);
+    const tape = Array.from({ length: stripes }, (_, i) => GENRES.indexOf(genreOf(firsts[Math.floor((i * firsts.length) / stripes)])));
+
+    const genres = new Map();
+    for (const [n, c] of commands) genres.set(genreOf(n), (genres.get(genreOf(n)) || 0) + c);
+
+    return {
+      total: entries.length,
+      habits: { ...habits, rerun },
+      firstCommand: firsts[0] || null,
+      since: entries.reduce((min, e) => (e.time && (!min || e.time < min) ? e.time : min), null),
+      invocations,
+      unique: commands.size,
+      keys,
+      top: ranked.slice(0, 10),
+      bubbles: ranked.slice(0, 70).map(([n, c]) => [n, c, GENRES.indexOf(genreOf(n))]),
+      genres: top(genres, GENRES.length),
+      categories: top(cats, 5),
+      flow: { nodes, links: flow, habit },
+      tape,
+      tool: toolSubs ? { name: toolSubs, subs: top(subs.get(toolSubs), 5) } : null,
+      dirs: top(dirs, 5),
+      repeated: lines.size ? Math.floor((1 - lines.size / entries.length) * 100) : 0,
+      sudo, pipes, longestPipe, longest,
+      typos: typos.slice(0, 5),
+      ideas: aliasIdeas(lines, [...commands.keys(), ...Object.keys(known)]),
+      time: timed ? { hours, months, weekdays, days: [...days], busiest: top(days, 1)[0], activeDays: days.size, streak } : null,
+      persona, tagline,
+    };
+  }
+
   const api = { parseHistory, segments, program, analyze, years, GENRES };
   if (typeof module !== "undefined") module.exports = api;
   else root.Wrapped = api;
