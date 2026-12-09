@@ -147,4 +147,40 @@
     walk(root);
   }
 
+  // Once the history is in, the letter is rewritten about you.
+  function writeLetter() {
+    const s = Wrapped.analyze(entries, year, aliases);
+    const name = shell === "powershell" ? "PowerShell" : shell === "posix" ? shellName : shell;
+    const p = (...parts) => el("p", "", ...parts);
+    const code = (t) => el("code", "", t);
+    const since = s.since && new Date(s.since * 1000).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const [top, plays] = s.top[0];
+    const button = el("button", "", "Alright, show me");
+    button.id = "open";
+    button.onclick = () => {
+      render(year); // picks up a name typed since the letter was written
+      $("start").hidden = true;
+      $("story").hidden = false;
+      show(0);
+    };
+    const parts = [
+      p(`It’s me, ${name}. I’ve been going through my notes: `, el("b", "", `${fmt(s.total)} lines`),
+        year ? ` from you in ${year}.` : since ? ` from you since ${since}.` : " you’ve asked me to run."),
+      p("You typed ", code(top), ` ${fmt(plays)} times. I’m not judging. I’m just saying I noticed.`),
+    ];
+    if (s.typos.length) {
+      const [bad, count, good] = s.typos[0];
+      parts.push(p("Also, ", code(bad), ` is not a thing. You’ve tried it ${count === 1 ? "once" : fmt(count) + " times"}. I know you meant `, code(good), "."));
+    }
+    const [note] = Scenes.confessions(s);
+    if (note) parts.push(p(`And then there are the ${fmt(note[0])} ${note[1]}`));
+    parts.push(p("There’s more. I made you something."), button);
+    $("body").replaceChildren(...parts);
+    $("sign").lastChild.textContent = name;
+    $("from").textContent = isDemo ? "a demo, not your history" : host ? `sent from ${host}` : "";
+    inscribe($("body"));
+    yourHeap(s);
+    return button;
+  }
+
 })();
