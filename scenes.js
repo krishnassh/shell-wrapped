@@ -154,5 +154,57 @@
     return el("li", "", dot, Wrapped.GENRES[g]);
   }));
 
+  function clock(hours) {
+    const max = Math.max(...hours);
+    const chart = svg("svg", { viewBox: "-210 -210 420 420", class: "art", role: "img", "aria-label": "Commands by hour of day" });
+    hours.forEach((v, h) => {
+      const len = 6 + (v / max) * 105;
+      const bar = svg("rect", { x: -9, y: -62 - len, width: 18, height: len, rx: 9, fill: v === max ? RED : "currentColor", transform: `rotate(${h * 15})` });
+      bar.append(svg("title", {}, `${h}:00, ${fmt(v)}`));
+      chart.append(bar);
+    });
+    for (const [h, x, y] of [["00", 0, -190], ["06", 192, 5], ["12", 0, 200], ["18", -192, 5]]) {
+      chart.append(svg("text", { x, y, "text-anchor": "middle", "font-size": 15 }, h));
+    }
+    return chart;
+  }
+
+  function heatmap(days) {
+    const counts = new Map(days);
+    const keys = [...counts.keys()].sort();
+    const end = new Date(`${keys[keys.length - 1]}T12:00`);
+    const date = new Date(end);
+    date.setDate(date.getDate() - 370);
+    date.setDate(date.getDate() - date.getDay());
+    const max = Math.max(...counts.values());
+    const cells = [];
+    for (; date <= end; date.setDate(date.getDate() + 1)) {
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      const n = counts.get(key) || 0;
+      const cell = el("i");
+      cell.style.setProperty("--v", n ? 0.25 + 0.75 * Math.sqrt(n / max) : 0);
+      cell.title = `${key}: ${fmt(n)}`;
+      cells.push(cell);
+    }
+    return el("div", "heat wide", ...cells);
+  }
+
+  // A seal that is different for every history.
+  function emblem(s) {
+    const chart = svg("svg", { viewBox: "-200 -200 400 400", class: "emblem art", "aria-hidden": "true" });
+    s.top.slice(0, 5).forEach(([name, count], i) => {
+      const points = 5 + ((count + name.charCodeAt(0)) % 11);
+      const outer = 190 - i * 34;
+      const inner = outer * (0.72 + (name.length % 4) * 0.06);
+      const d = Array.from({ length: points * 2 }, (_, k) => {
+        const a = (k * Math.PI) / points, r = k % 2 ? inner : outer;
+        return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+      }).join("L");
+      chart.append(svg("g", {}, svg("path", { d: `M${d}Z`, fill: [INK, RED, PAPER, BLUE, SUN][i] })));
+    });
+    return chart;
+  }
+
+  // ---------- the receipt ----------
   window.Scenes = { build, el, confessions, emblem, setStill, COLORS };
 })();
