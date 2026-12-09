@@ -49,5 +49,31 @@
     requestAnimationFrame(step);
   }
 
+  // Things your shell noticed. Returns [count, sentence, command?], best first.
+  function confessions(s) {
+    const h = s.habits;
+    const list = [];
+    const add = (n, min, text) => n >= min && list.push([n, text]);
+    if (h.rerun) add(h.rerun.times, 4, `times in a row you ran ${h.rerun.name} the exact same way. Nothing had changed.`);
+    add(h.lazyCommits, 2, "commits whose whole message was something like “fix” or “wip”.");
+    add(h.rmrf, 1, h.rmrf === 1 ? "rm with force and recursion. I held my breath." : "rm commands with force and recursion. I held my breath every time.");
+    add(h.goodbyes, 3, "goodbyes. You always came back.");
+    add(h.wipes, 5, "times you wiped the screen, as if I would forget.");
+    add(h.sudoBang, 1, "“sudo !!”. I heard the tone.");
+    add(h.backtracks, 5, "times you backed out the way you came in.");
+    add(h.help, 3, "times you asked for help. That’s healthy.");
+    return list;
+  }
+
+  function barList(rows) {
+    const max = rows[0][1];
+    return el("ol", "bars", ...rows.map(([name, count]) => {
+      const meter = el("div", "meter");
+      meter.style.width = `${(count / max) * 100}%`;
+      return el("li", "", el("span", "name", name), el("small", "", fmt(count)), meter);
+    }));
+  }
+
+  // ---------- visuals ----------
   window.Scenes = { build, el, confessions, emblem, setStill, COLORS };
 })();
