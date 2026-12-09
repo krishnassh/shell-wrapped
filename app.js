@@ -183,4 +183,58 @@
     return button;
   }
 
+  // files: [{ name, bytes }]
+  async function load(files, known = {}, { demo = false, user = {} } = {}) {
+    try {
+      aliases = known;
+      isDemo = demo;
+      host = user.host || "";
+      nameField.textContent = demo ? "Sam" : store.get() || user.name || "stranger";
+      const parsed = files.map((f) => ({ name: f.name, list: Wrapped.parseHistory(f.bytes, f.name) }));
+      entries = parsed.flatMap((p) => p.list);
+      // alias syntax follows whichever file holds the most history
+      const main = parsed.sort((a, b) => b.list.length - a.list.length)[0]?.name || "";
+      shell = /ConsoleHost/i.test(main) ? "powershell" : /fish/i.test(main) ? "fish" : "posix";
+      shellName = /bash/i.test(main) ? "bash" : /zsh|zhistory|histfile|demo/i.test(main) ? "zsh" : "your shell";
+      await document.fonts.ready;
+      await Promise.all(["800 20px Brico", "400 20px Martian", "700 20px Martian"].map((f) => document.fonts.load(f))).catch(() => {});
+      const years = Wrapped.years(entries);
+      $("year").replaceChildren(...years.map((y) => new Option(y, y)), new Option("All time", ""));
+      $("year").hidden = !years.length;
+      // Start with the newest year, unless it is too thin to say anything about.
+      const recent = years.length && entries.filter((e) => e.time && new Date(e.time * 1000).getFullYear() === years[0]).length >= 100;
+      $("year").value = recent ? String(years[0]) : "";
+      render(recent ? years[0] : null);
+      $("story").hidden = true;
+      $("start").hidden = false;
+      $("error").textContent = "";
+      scrollTo(0, 0);
+      writeLetter().focus({ preventScroll: true });
+      scrollTo(0, 0);
+    } catch (err) {
+      $("error").textContent = err.message;
+    }
+  }
+
+  async function readFiles(list) {
+    if (!list.length) return;
+    load(await Promise.all([...list].map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))));
+  }
+
+  function demo() {
+    const habits = ["git status", "git add -p", "git commit -m wip", "git push", "ls", "ls -la", "cd ~/code/website", "cd ~/code/api", "nvim src/main.rs",
+      "cargo run", "cargo test", "docker compose up -d", "rg TODO | sort | head", "sudo apt update", "npm run dev", "clear", "git status", "ls", "curl -s localhost:3000", "htop"];
+    const lines = [];
+    let t = Math.floor(Date.now() / 1000) - 300 * 86400, seed = 7;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let i = 0; i < 2400; i++) {
+      t += Math.floor(random() ** 3 * 55000);
+      if (t > Date.now() / 1000) break;
+      const cmd = random() < 0.008 ? "gti status" : habits[Math.floor(random() ** 1.5 * habits.length)];
+      lines.push(`: ${t}:0;${cmd}`);
+      if (cmd.startsWith("cd ") && random() < 0.8) lines.push(`: ${t + 2}:0;ls`);
+    }
+    load([{ name: "demo", bytes: new TextEncoder().encode(lines.join("\n")) }], {}, { demo: true });
+  }
+
 })();
