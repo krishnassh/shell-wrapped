@@ -1,5 +1,8 @@
 # Scrollback
 
+<img width="1080" height="1350" alt="image" src="https://github.com/user-attachments/assets/c3727292-abe6-45a5-a601-857ec5d99598" />
+
+
 Your year in the terminal, rewound. A letter from your shell, then a tape of
 your most used commands, what set each month apart, your
 muscle memory (what you type after what), your toolbox drawn to scale, typos,
