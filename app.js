@@ -278,4 +278,14 @@
   requestAnimationFrame(tick);
   inscribe($("body"));
 
+  // When launched by wrapped.py, the history is served alongside the page.
+  const token = new URLSearchParams(location.search).get("token");
+  // with a token your own heap is on its way, so don't drop the stand-in first
+  if (!token) document.fonts.load("700 20px Martian").catch(() => {}).then(() => entries.length || strangersHeap());
+  if (token) {
+    fetch(`history?token=${encodeURIComponent(token)}`)
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+      .then(({ files, aliases, user }) => load(files.map((f) => ({ name: f.name, bytes: Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)) })), aliases, { user }))
+      .catch(() => ($("error").textContent = "Couldn't load history from the launcher. Choose the file instead."));
+  }
 })();
