@@ -22,3 +22,19 @@ Every slide has **Download** (a 1080×1350 PNG) and **Post on X**. On phones the
 share sheet opens with the picture. On desktop the picture is copied to your
 clipboard and X's composer opens with the text filled in, so paste and post.
 Nothing is posted for you.
+
+## Privacy
+
+Everything runs locally. The launcher listens on 127.0.0.1 only and needs a
+random token to hand out your history. The slides show command names, plain-word
+subcommands, `cd` targets and repeated lines made only of words and flags (for
+alias ideas). Check before screenshotting. The receipt has only command names,
+counts and your personality.
+
+## Timestamps
+
+Peak hour, calendar, streaks and the year filter need timestamps. fish records
+them by default. To start recording:
+
+    setopt EXTENDED_HISTORY      # zsh, in ~/.zshrc
+    HISTTIMEFORMAT='%F %T '      # bash, in ~/.bashrc
