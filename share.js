@@ -209,5 +209,45 @@
     }
   }
 
+  const toBlob = (canvas) => new Promise((done) => canvas.toBlob(done, "image/png"));
+
+  async function download(canvas, filename) {
+    const a = el("a");
+    a.href = URL.createObjectURL(await toBlob(canvas));
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // X's web composer cannot be handed a picture by a link. Phones get the share
+  // sheet; elsewhere the image goes to the clipboard (or downloads) and the
+  // composer opens with the words filled in.
+  async function post(canvas, text, filename, say) {
+    const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare) {
+      const blob = await toBlob(canvas);
+      const data = { files: [new File([blob], filename, { type: "image/png" })], text };
+      if (navigator.canShare(data)) {
+        try { await navigator.share(data); return; }
+        catch (err) { if (err.name === "AbortError") return; }
+      }
+    }
+    let how;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob(canvas) })]);
+      how = "Image copied. Paste it into your post.";
+    } catch {
+      await download(canvas, filename);
+      how = "Image downloaded. Attach it to your post.";
+    }
+    const tab = window.open(intent, "_blank");
+    if (tab) { tab.opener = null; say(how); return; }
+    const link = el("a", "", "Open X");
+    link.href = intent;
+    link.target = "_blank";
+    link.rel = "noopener";
+    say(how, link);
+  }
+
   window.Share = { render, download, post };
 })();
