@@ -39,13 +39,12 @@
     if (message) toastTimer = setTimeout(() => say(""), 9000);
   }
 
-  // One line about the slide, then the same few sentences for every post.
+  // Title, the slide's own line plus a short note, then the link and tags.
   const postText = (line) => [
-    line,
-    `I made a ${year ? year + " " : ""}rewind of my shell history with Scrollback. It runs in the browser, so the file stays on your computer.`,
+    `Shell Wrapped${year ? " " + year : ""}`,
+    `${line}\nMade with Scrollback. It runs in the browser, so your history stays on your computer.`,
     "https://shell-wrapped.krishnassh.com",
-    "#shellwrapped",
-    "cc: @krishnassh",
+    "#shellwrapped\ncc: @krishnassh",
   ].join("\n\n");
 
   function picture() {
