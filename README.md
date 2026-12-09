@@ -38,3 +38,12 @@ them by default. To start recording:
 
     setopt EXTENDED_HISTORY      # zsh, in ~/.zshrc
     HISTTIMEFORMAT='%F %T '      # bash, in ~/.bashrc
+
+## Test
+
+    node --test
+
+## Credits
+
+Bundled fonts: Bricolage Grotesque and Martian Mono, SIL Open Font License
+(see `fonts/`).
