@@ -30,8 +30,16 @@ button:hover { background: var(--fg, var(--ink)); color: var(--bg, var(--paper))
 #letter .hello { font-size: clamp(2.4rem, min(1.5rem + 4vw, 9vh), 5.5rem); font-weight: 700; line-height: 1.05; margin-bottom: .5em; }
 #name { border-bottom: .07em dashed color-mix(in srgb, var(--red) 70%, transparent); outline-offset: .1em; cursor: text; overflow-wrap: anywhere; }
 #letter code { font: 600 .82em var(--mono); background: linear-gradient(transparent 62%, color-mix(in srgb, var(--sun) 75%, transparent) 0); padding: 0 .15em; overflow-wrap: anywhere; }
-#drop { cursor: pointer; color: #b3260a; text-decoration: underline; text-decoration-thickness: .1em; text-underline-offset: .18em; }
-#drop:hover, #drop.over, #drop:focus-within { background: var(--sun); color: var(--ink); }
+#drop { display: flex; align-items: center; gap: 1.1rem; width: min(100%, 27rem); margin: 1.4rem 0 .6rem; padding: 1.05rem 1.4rem; cursor: pointer; background: var(--ink); color: var(--paper); box-shadow: .45rem .45rem 0 var(--red); transition: transform .12s, box-shadow .12s, background .12s; }
+#drop .up { flex: none; display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--red); color: var(--ink); font: 800 1.6rem/1 var(--display); animation: nudge 1.8s ease-in-out infinite; }
+#drop .txt { display: grid; gap: .15rem; }
+#drop b { font-size: 1.35rem; line-height: 1.15; }
+#drop small { font: 400 .68rem var(--mono); opacity: .8; }
+#drop:hover, #drop:focus-within { transform: translate(.25rem, .25rem); box-shadow: .2rem .2rem 0 var(--red); }
+#drop.over { background: var(--red); color: var(--ink); transform: translate(.25rem, .25rem); box-shadow: .2rem .2rem 0 var(--ink); }
+#drop.over .up { background: var(--ink); color: var(--red); }
+#drop:focus-within { outline: 3px solid var(--sun); outline-offset: 4px; }
+@keyframes nudge { 50% { translate: 0 -.25rem; } }
 #drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 #open { font: 700 1.3rem var(--display); border-radius: 0; border: 0; background: var(--ink); color: var(--paper); padding: .8rem 1.5rem; margin: .4rem 0 1.4rem; }
 #open:hover { background: var(--red); color: var(--ink); }
