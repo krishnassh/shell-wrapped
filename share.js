@@ -101,5 +101,61 @@
     ctx.fillText(label.textContent, x, y - r * 0.15, r * 0.7);
   }
 
+  function paint(ctx, node, base) {
+    const style = getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden" || node.matches("button, .readout, .actions")) return;
+    ctx.save();
+    ctx.globalAlpha *= Number(style.opacity);
+    if (node.tagName === "svg") paintSvg(ctx, node, base);
+    else if (node.matches(".record")) paintRecord(ctx, node, base);
+    else {
+      const box = node.getBoundingClientRect();
+      ctx.setTransform(base);
+      if (node.tagName === "CANVAS") ctx.drawImage(node, box.left, box.top, box.width, box.height);
+      if (visible(style.backgroundColor)) {
+        ctx.fillStyle = style.backgroundColor;
+        ctx.fillRect(box.left, box.top, box.width, box.height);
+      }
+      for (const [side, x, y, w, h] of [
+        ["Top", box.left, box.top, box.width, 0], ["Bottom", box.left, box.bottom, box.width, -1],
+        ["Left", box.left, box.top, 0, box.height], ["Right", box.right, box.top, -1, box.height],
+      ]) {
+        const size = parseFloat(style[`border${side}Width`]);
+        if (!size || style[`border${side}Style`] === "none") continue;
+        ctx.fillStyle = style[`border${side}Color`];
+        const bw = w === 0 ? size : w === -1 ? size : w, bh = h === 0 ? size : h === -1 ? size : h;
+        const bx = w === -1 ? x - size : x, by = h === -1 ? y - size : y;
+        if (style[`border${side}Style`] === "dotted") for (let d = 0; d < bw; d += size * 2) ctx.fillRect(bx + d, by, size, bh);
+        else ctx.fillRect(bx, by, bw, bh);
+      }
+      if (style.overflow === "hidden") {
+        ctx.beginPath();
+        ctx.rect(box.left, box.top - 4, box.width, box.height + 8);
+        ctx.clip();
+      }
+      // layers placed behind (z-index below zero) are painted first
+      const behind = (c) => c.nodeType === 1 && Number(getComputedStyle(c).zIndex) < 0;
+      for (const child of [...node.childNodes].sort((x, y) => behind(y) - behind(x))) {
+        if (child.nodeType === 1) paint(ctx, child, base);
+        else if (child.nodeType === 3) paintText(ctx, child, style, base);
+      }
+    }
+    ctx.restore();
+  }
+
+  // The cover's backdrop is tilted, so it is drawn directly.
+  function paintRain(ctx, rain, colour) {
+    ctx.save();
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate((-8 * Math.PI) / 180);
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = ctx.strokeStyle = colour;
+    ctx.font = "800 62px Brico, sans-serif";
+    ctx.textAlign = "left";
+    [...rain.children].forEach((row, i) => ctx[i % 2 ? "strokeText" : "fillText"](row.textContent, -W + ((i * 97) % 240), -H / 2 + i * 98));
+    ctx.restore();
+  }
+
   window.Share = { render, download, post };
 })();
