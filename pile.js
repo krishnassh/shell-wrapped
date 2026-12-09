@@ -112,5 +112,18 @@
     }
   }
 
+  // list: [{ text, weight (1 = smallest), colour, ink }]
+  function show(container, list) {
+    box = container;
+    items = list;
+    build();
+  }
+
+  let again = null;
+  addEventListener("resize", () => {
+    clearTimeout(again);
+    again = setTimeout(() => box && box.offsetParent !== null && (box.clientWidth !== W || Math.abs(box.clientHeight - H) > 80) && build(), 250);
+  });
+
   window.Pile = { show };
 })();
