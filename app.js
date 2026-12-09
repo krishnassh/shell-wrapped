@@ -60,4 +60,54 @@
     }
   }
 
+  function show(i) {
+    clearTimeout(jump);
+    index = Math.max(0, Math.min(i, scenes.length - 1));
+    elapsed = 0;
+    const scene = scenes[index];
+    const [bg, fg, accent] = scene.theme;
+    const story = $("story").style;
+    story.setProperty("--bg", bg);
+    story.setProperty("--fg", fg);
+    story.setProperty("--accent", accent);
+    const body = el("div", `scene${scene.split ? " split" : ""}${scene.over ? " over" : ""}`, ...scene.make());
+    $("story").querySelector(".rain")?.remove();
+    if (scene.backdrop) $("story").prepend(scene.backdrop());
+    $("slide").replaceChildren(body);
+    $("slide").scrollTop = 0;
+    $("share").style.visibility = scene.noShare ? "hidden" : "visible";
+    clearTimeout(toastTimer);
+    say("");
+    if (scene.caution) say(scene.caution);
+    $("counter").textContent = `${index + 1}/${scenes.length}`;
+    [...$("bars").children].forEach((bar, n) => (bar.firstChild.style.width = n < index ? "100%" : "0"));
+    fit();
+  }
+
+  function tick(now) {
+    if (!$("story").hidden && scenes.length) {
+      const stays = scenes[index].hold || index === scenes.length - 1;
+      if (!paused && !stays) elapsed += Math.min(100, now - (last ?? now));
+      $("bars").children[index].firstChild.style.width = stays ? "100%" : `${Math.min(100, (elapsed / SLIDE_MS) * 100)}%`;
+      if (elapsed >= SLIDE_MS) show(index + 1);
+    }
+    last = now;
+    requestAnimationFrame(tick);
+  }
+
+  function setPaused(value) {
+    paused = value;
+    $("pause").textContent = paused ? "Play" : "Pause";
+    $("pause").setAttribute("aria-label", paused ? "Play" : "Pause");
+  }
+
+  function render(chosen) {
+    const stats = Wrapped.analyze(entries, chosen, aliases);
+    if (!stats.top.length) throw new Error("No commands found in that file.");
+    year = chosen;
+    scenes = Scenes.build(stats, { year, shell, who: who(), next: (ms) => (jump = setTimeout(() => show(index + 1), ms)) });
+    $("bars").replaceChildren(...scenes.map(() => el("i", "", el("b"))));
+    setPaused(reduced);
+  }
+
 })();
