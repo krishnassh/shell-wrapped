@@ -237,4 +237,45 @@
     load([{ name: "demo", bytes: new TextEncoder().encode(lines.join("\n")) }], {}, { demo: true });
   }
 
+  $("file").onchange = (e) => { readFiles([...e.target.files]); e.target.value = ""; };
+  $("demo").onclick = demo;
+  $("today").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  nameField.textContent = store.get() || "stranger";
+  nameField.oninput = () => { if (!isDemo) store.set(nameField.textContent.trim().slice(0, 30)); };
+  nameField.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); nameField.blur(); } };
+  for (const type of ["dragover", "dragleave", "drop"]) {
+    document.addEventListener(type, (e) => {
+      e.preventDefault();
+      $("drop").classList.toggle("over", type === "dragover");
+      if (type === "drop") readFiles(e.dataTransfer.files);
+    });
+  }
+  $("year").onchange = (e) => {
+    try { render(e.target.value ? Number(e.target.value) : null); writeLetter(); show(0); }
+    catch { e.target.value = year ?? ""; }
+  };
+  $("prev").onclick = () => show(index - 1);
+  $("next").onclick = () => show(index + 1);
+  $("save").onclick = () => share("save");
+  $("post").onclick = () => share("post");
+  $("pause").onclick = () => setPaused(!paused);
+  $("close").onclick = () => { clearTimeout(jump); $("story").hidden = true; $("start").hidden = false; };
+  document.addEventListener("keydown", (e) => {
+    if ($("story").hidden || e.target.tagName === "SELECT") return;
+    if (e.key === "ArrowRight") show(index + 1);
+    else if (e.key === "ArrowLeft") show(index - 1);
+    else if (e.key === "Escape") $("close").click();
+    else if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); setPaused(!paused); }
+  });
+  let touch = null;
+  $("slide").addEventListener("touchstart", (e) => (touch = [e.touches[0].clientX, e.touches[0].clientY]), { passive: true });
+  $("slide").addEventListener("touchend", (e) => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1];
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) show(index + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  addEventListener("resize", () => fit());
+  requestAnimationFrame(tick);
+  inscribe($("body"));
+
 })();
