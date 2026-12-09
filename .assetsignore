@@ -1,0 +1,11 @@
+# Publish only what the page loads. Everything else stays off the web.
+*
+!/index.html
+!/style.css
+!/analyze.js
+!/scenes.js
+!/share.js
+!/pile.js
+!/app.js
+!/fonts
+!/fonts/*

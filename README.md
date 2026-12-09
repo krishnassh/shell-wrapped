@@ -4,6 +4,8 @@ A letter from your shell about what you've been up to, then a story of your most
 muscle memory (what you type after what), your toolbox drawn to scale, typos,
 alias ideas, the things it never brought up, a shell personality and a receipt.
 
+Live at https://shell-wrapped.krishnassh.com
+
 ## Run
 
     python3 wrapped.py                    # finds your histories and opens the browser
@@ -38,6 +40,12 @@ them by default. To start recording:
 
     setopt EXTENDED_HISTORY      # zsh, in ~/.zshrc
     HISTTIMEFORMAT='%F %T '      # bash, in ~/.bashrc
+
+## Deploy
+
+Pushing to `main` runs the tests and deploys to Cloudflare through GitHub
+Actions. The repository needs the secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`.
 
 ## Test
 
