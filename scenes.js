@@ -75,5 +75,84 @@
   }
 
   // ---------- visuals ----------
+  function flowChart({ nodes, links }) {
+    const R = 170;
+    const at = (i, r = R) => {
+      const a = (i / nodes.length) * Math.PI * 2 - Math.PI / 2;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    };
+    const max = links[0][2];
+    const chart = svg("svg", { viewBox: "-260 -215 520 430", class: "art", role: "img", "aria-label": "Which commands follow which" });
+    links.slice().reverse().forEach(([a, b, n], i) => {
+      const [x1, y1] = at(a), [x2, y2] = at(b);
+      // bow each direction to its own side so A→B and B→A stay distinct
+      const cx = (x1 + x2) * 0.16 - (y2 - y1) * 0.12, cy = (y1 + y2) * 0.16 + (x2 - x1) * 0.12;
+      const lead = i === links.length - 1;
+      const path = svg("path", {
+        d: `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`, class: "link-path", pathLength: 1,
+        stroke: lead ? RED : "currentColor", "stroke-width": 2 + (n / max) * 16, opacity: lead ? 1 : 0.2 + (n / max) * 0.45,
+      });
+      path.style.animationDelay = `${0.2 + i * 0.07}s`;
+      path.append(svg("title", {}, `${nodes[a]} → ${nodes[b]}: ${fmt(n)}`));
+      chart.append(path);
+    });
+    nodes.forEach((name, i) => {
+      const [x, y] = at(i), [tx, ty] = at(i, R + 24);
+      const anchor = Math.abs(tx) < 20 ? "middle" : tx > 0 ? "start" : "end";
+      chart.append(
+        svg("circle", { cx: x, cy: y, r: 9, fill: "currentColor" }),
+        svg("text", { x: tx, y: ty + 5, "text-anchor": anchor, "font-size": 15 }, name.length > 9 ? name.slice(0, 8) + "…" : name),
+      );
+    });
+    return chart;
+  }
+
+  // Greedy circle packing: each circle takes the first free spot on a spiral.
+  function pack(radii) {
+    const placed = [];
+    for (const r of radii) {
+      let x = 0, y = 0;
+      for (let t = 0; placed.some((p) => Math.hypot(p.x - x, p.y - y) < p.r + r + 2.5); t += 0.25) {
+        x = Math.cos(t) * t * 2.2 * 1.25;
+        y = (Math.sin(t) * t * 2.2) / 1.1;
+      }
+      placed.push({ x, y, r });
+    }
+    return placed;
+  }
+
+  function bubbleChart(bubbles, readout) {
+    const max = bubbles[0][1];
+    const spots = pack(bubbles.map(([, c]) => 9 + 68 * Math.sqrt(c / max)));
+    const box = [0, 1].map((k) => {
+      const lo = Math.min(...spots.map((p) => (k ? p.y : p.x) - p.r));
+      const hi = Math.max(...spots.map((p) => (k ? p.y : p.x) + p.r));
+      return [lo - 6, hi - lo + 12];
+    });
+    const chart = svg("svg", { viewBox: `${box[0][0]} ${box[1][0]} ${box[0][1]} ${box[1][1]}`, class: "art" });
+    bubbles.forEach(([name, count, genre], i) => {
+      const { x, y, r } = spots[i];
+      const dark = [BLUE, GREEN, "#8a5cd1", "#b5651d", "#d6336c"].includes(COLORS[genre]);
+      const g = svg("g", { class: "bubble", tabindex: 0 }, svg("circle", { cx: x, cy: y, r, fill: COLORS[genre] }),
+        svg("title", {}, `${name}: ${fmt(count)}`));
+      const size = Math.min(r * 0.5, (r * 2.4) / name.length);
+      if (size >= 6) {
+        const label = svg("text", { x, y: y + size / 3, "text-anchor": "middle", "font-size": size }, name);
+        label.style.fill = dark ? PAPER : INK;
+        g.append(label);
+      }
+      g.style.animationDelay = `${i * 0.018}s`;
+      g.onpointerenter = g.onfocus = g.onclick = () => (readout.textContent = `${name}: ${plural(count, "run")}, ${Wrapped.GENRES[genre].toLowerCase()}`);
+      chart.append(g);
+    });
+    return chart;
+  }
+
+  const legend = (genres) => el("ul", "legend", ...genres.map((g) => {
+    const dot = el("i");
+    dot.style.background = COLORS[g];
+    return el("li", "", dot, Wrapped.GENRES[g]);
+  }));
+
   window.Scenes = { build, el, confessions, emblem, setStill, COLORS };
 })();
