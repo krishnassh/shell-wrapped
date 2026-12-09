@@ -41,7 +41,7 @@
 
   // Title, the slide's own line plus a short note, then the link and tags.
   const postText = (line) => [
-    `Shell Wrapped${year ? " " + year : ""}`,
+    `Shell Wrapped ${new Date().getFullYear()}`,
     `${line}\nMade with Scrollback. It runs in the browser, so your history stays on your computer.`,
     "https://shell-wrapped.krishnassh.com",
     "#shellwrapped\ncc: @krishnassh",
