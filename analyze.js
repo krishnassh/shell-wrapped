@@ -211,6 +211,7 @@
     const resolve = (name) => (Object.hasOwn(known, name) ? known[name] : name);
     const genreOf = (name) => CATEGORY_OF.get(name) || CATEGORY_OF.get(resolve(name)) || OTHER;
     const firsts = []; // the first program of each line, in order
+    const stamps = []; // and when each of those ran, if known
     const habits = { goodbyes: 0, wipes: 0, rmrf: 0, sudoBang: 0, backtracks: 0, help: 0, lazyCommits: 0 };
     // Only these exact commit messages are ever counted or shown.
     const LAZY = new Set([".", "wip", "fix", "fixes", "fixed", "update", "updates", "changes", "stuff", "test", "asdf", "init"]);
@@ -255,7 +256,7 @@
           bump(dirs, p.args[0].replace(/(?!^)\/+$/, ""));
         }
       }
-      if (first) firsts.push(first);
+      if (first) { firsts.push(first); stamps.push(time); }
       if (time) {
         const d = new Date(time * 1000);
         timed++;
@@ -309,6 +310,29 @@
     const stripes = Math.min(firsts.length, 360);
     const tape = Array.from({ length: stripes }, (_, i) => GENRES.indexOf(genreOf(firsts[Math.floor((i * firsts.length) / stripes)])));
 
+    // The reel: what set each month apart, or, without dates, each quarter of the history.
+    const dated = stamps.filter(Boolean).length > firsts.length / 2;
+    const periods = new Map();
+    firsts.forEach((name, i) => {
+      if (dated && !stamps[i]) return;
+      const d = dated && new Date(stamps[i] * 1000);
+      const key = dated ? d.getFullYear() * 12 + d.getMonth() : Math.floor((i * 4) / firsts.length);
+      if (!periods.has(key)) periods.set(key, new Map());
+      bump(periods.get(key), name);
+    });
+    const overall = new Map();
+    for (const name of firsts) bump(overall, name);
+    const boring = new Set(["Shell housekeeping", "Navigation"]);
+    const reel = [...periods].sort((a, b) => a[0] - b[0]).slice(-12).flatMap(([key, counts]) => {
+      const size = [...counts.values()].reduce((a, b) => a + b, 0);
+      if (size < 10) return [];
+      // how far above its usual share a command was in this period
+      const lift = ([name, n]) => n - (size * overall.get(name)) / firsts.length;
+      const pool = [...counts].filter(([name, n]) => n >= 3 && !boring.has(genreOf(name)));
+      const [pick] = (pool.length ? pool : [...counts]).sort((a, b) => lift(b) - lift(a) || b[1] - a[1]);
+      return [{ key: dated ? key % 12 : key, name: pick[0], count: pick[1] }];
+    });
+
     const genres = new Map();
     for (const [n, c] of commands) genres.set(genreOf(n), (genres.get(genreOf(n)) || 0) + c);
 
@@ -326,6 +350,9 @@
       categories: top(cats, 5),
       flow: { nodes, links: flow, habit },
       tape,
+      dated,
+      reel,
+      span: dated ? stamps.reduce(([lo, hi], t) => (t ? [Math.min(lo, t), Math.max(hi, t)] : [lo, hi]), [Infinity, 0]) : null,
       tool: toolSubs ? { name: toolSubs, subs: top(subs.get(toolSubs), 5) } : null,
       dirs: top(dirs, 5),
       repeated: lines.size ? Math.floor((1 - lines.size / entries.length) * 100) : 0,

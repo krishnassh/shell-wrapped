@@ -1,6 +1,7 @@
 # Scrollback
 
-A letter from your shell about what you've been up to, then a story of your most used commands, your
+Your year in the terminal, rewound. A letter from your shell, then a tape of
+your most used commands, what set each month apart, your
 muscle memory (what you type after what), your toolbox drawn to scale, typos,
 alias ideas, the things it never brought up, a shell personality and a receipt.
 
@@ -21,9 +22,9 @@ also reads aliases from your rc files, without running them.
 ## Share
 
 Every slide has **Download** (a 1080×1350 PNG) and **Post on X**. On phones the
-share sheet opens with the picture. On desktop the picture is copied to your
-clipboard and X's composer opens with the text filled in, so paste and post.
-Nothing is posted for you.
+share sheet opens with the picture. X's web composer cannot receive a picture
+from a link, so on desktop the picture is copied to your clipboard: open X from
+the prompt and paste. Nothing is posted for you.
 
 ## Privacy
 

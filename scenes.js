@@ -205,6 +205,51 @@
     return chart;
   }
 
+  // A cassette whose reels run backwards.
+  function cassette(label) {
+    const reel = (x) => {
+      const spokes = Array.from({ length: 6 }, (_, i) => svg("rect", { x: -4, y: -30, width: 8, height: 14, fill: INK, transform: `rotate(${i * 60})` }));
+      return svg("g", { transform: `translate(${x} 18)` }, svg("circle", { r: 40, fill: INK }),
+        svg("g", { class: "reel" }, svg("circle", { r: 30, fill: PAPER }), ...spokes, svg("circle", { r: 9, fill: INK })));
+    };
+    const text = (t, y, size) => {
+      const node = svg("text", { x: 0, y, "text-anchor": "middle", "font-size": size, "font-weight": 800 }, t);
+      node.style.fill = INK;
+      return node;
+    };
+    return svg("svg", { viewBox: "-210 -132 420 264", class: "cassette art", role: "img", "aria-label": label },
+      svg("rect", { x: -205, y: -128, width: 410, height: 256, rx: 18, fill: INK }),
+      svg("rect", { x: -185, y: -110, width: 370, height: 178, rx: 8, fill: PAPER }),
+      svg("rect", { x: -185, y: -52, width: 370, height: 14, fill: RED }),
+      svg("rect", { x: -185, y: -38, width: 370, height: 8, fill: SUN }),
+      text(label, -72, 25),
+      svg("rect", { x: -120, y: -22, width: 240, height: 80, rx: 40, fill: "#3a352e" }),
+      reel(-74), reel(74),
+      svg("path", { d: "M-130 128L-108 82H108L130 128Z", fill: "#3a352e" }),
+      svg("circle", { cx: -72, cy: 106, r: 8, fill: PAPER }), svg("circle", { cx: 72, cy: 106, r: 8, fill: PAPER }));
+  }
+
+  // Wind the counter back from the newest line to the first.
+  function counter(s) {
+    const node = el("div", "counter");
+    const day = (t) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    const show = (p) => (node.textContent = s.span
+      ? `◀◀ ${day(s.span[1] - (s.span[1] - s.span[0]) * p)}`
+      : `◀◀ line ${fmt(Math.max(1, Math.round(s.total * (1 - p))))}`);
+    show(1);
+    if (!reduced) {
+      const start = performance.now();
+      const step = (now) => {
+        const p = Math.max(0, Math.min(1, (now - start - 500) / 3200));
+        show(p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+        if (p < 1 && node.isConnected) requestAnimationFrame(step);
+      };
+      show(0);
+      requestAnimationFrame(step);
+    }
+    return node;
+  }
+
   // ---------- the receipt ----------
   function receipt(s, year, who) {
     const W = 760, rows = s.top.slice(0, 8);
@@ -234,7 +279,7 @@
     };
     text("SCROLLBACK", W / 2, 76, { align: "center", weight: 800, font: "Brico" });
     y += 44;
-    const when = year ? `THE ${year} PRESSING` : "THE ALL TIME PRESSING";
+    const when = year ? `REWIND ${year}` : "THE FULL REWIND";
     text(who ? `${when} · SERVED TO ${who.toUpperCase()}` : when, W / 2, 20, { align: "center" });
     y += 40;
     rule();
@@ -273,15 +318,21 @@
     const scenes = [];
     const add = (theme, make, extra = {}) => scenes.push({ theme: THEMES[theme], make, ...extra });
     const [first, plays] = s.top[0];
+    const now = new Date().getFullYear();
+    const during = year === now ? "this year" : year ? `in ${year}` : "in all that time";
+
+    add("sun", () => [h2(year ? `Let’s rewind your ${year}.` : "Let’s rewind the whole tape."), cassette(year ? `REWIND ${year}` : "THE FULL TAPE"), counter(s),
+      note(s.dated ? "All the way back to the beginning." : `Your shell didn’t write down dates, so this is everything it remembers, not just ${now}.`)],
+      { over: true, post: year ? `Rewinding my ${year} in the terminal.` : "Rewinding my whole shell history." });
 
     add("paper", () => {
       const n = giant("0", 20);
       countUp(n, s.total);
-      return [h2(`${who ? who + ", you" : "You"} asked a lot of me${year ? " in " + year : ""}.`), n,
+      return [h2(`${who ? who + ", you" : "You"} asked a lot of me ${during}.`), n,
         note(`commands. ${fmt(s.keys)} characters. ${plural(s.unique, "different program")}.`)];
     }, {
       over: true,
-      post: `I ran ${fmt(s.total)} shell commands${year ? " in " + year : ""}.`,
+      post: `I ran ${fmt(s.total)} commands in my terminal${year ? " in " + year : ""}.`,
       backdrop: () => el("div", "rain", ...Array.from({ length: 8 }, (_, row) => {
         const names = s.bubbles.slice(0, 30).map((b) => b[0]);
         const line = Array.from({ length: 14 }, (_, i) => names[(i * 3 + row * 5) % names.length]).join("  ") + "  ";
@@ -305,26 +356,39 @@
           };
           return button;
         });
-        return [h2("Be honest. What do you think you typed most?"), el("div", "choices", ...buttons), verdict];
+        return [h2(`Be honest. What do you think you typed most ${during}?`), el("div", "choices", ...buttons), verdict];
       }, { hold: true, noShare: true });
     }
 
     add("blue", () => {
       const disc = el("div", "record art", el("div", "label", first.slice(0, 10)));
-      return [h2("It was this. It was always this."), giant(first, 22), note(`${plural(plays, "play")}. ${Math.max(1, Math.round((plays / s.invocations) * 100))}% of every program you ran.`), disc];
-    }, { split: true, post: `My most used command: ${first}, ${fmt(plays)} times.` });
+      return [h2(year ? `Your command of ${year}` : "Your all time number one"), giant(first, 22), note(`${plural(plays, "play")}. ${Math.max(1, Math.round((plays / s.invocations) * 100))}% of every program you ran.`), disc];
+    }, { split: true, post: `The command I used most was ${first}. I ran it ${fmt(plays)} times.` });
 
     add("paper", () => {
-      const title = h2("Our greatest hits");
+      const title = h2(year ? `Your ${year} top ${s.top.length}` : "Our greatest hits");
       return [title, el("ol", "tracks", ...s.top.map(([name, count], i) => el("li", "",
         el("span", "no", `${i < 5 ? "A" : "B"}${(i % 5) + 1}`), el("span", "name", name), el("span", "dots"), el("span", "plays", fmt(count)))))];
-    }, { post: `My top commands: ${s.top.slice(0, 5).map((t) => t[0]).join(", ")}.` });
+    }, { post: `These are the commands I use most: ${s.top.slice(0, 5).map((t) => t[0]).join(", ")}.` });
+
+    if (s.reel.length >= 2) {
+      const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      const CHAPTERS = ["Early on", "Then", "After that", "Lately"];
+      add("blue", () => [h2(s.dated ? (year ? `${year}, month by month` : "Month by month") : "The tape, in four chapters"),
+        el("ol", "reelist", ...s.reel.map((r, i) => {
+          const row = el("li", "", el("span", "", s.dated ? MONTHS[r.key] : CHAPTERS[r.key]), el("b", "", r.name), el("small", "", `×${fmt(r.count)}`));
+          row.style.animationDelay = `${0.15 + i * 0.11}s`;
+          return row;
+        })),
+        note(s.dated ? "The command that set each month apart." : "The command that set each stretch apart.")],
+        { post: year ? `What set each month of my ${year} apart.` : "How my terminal habits changed over time." });
+    }
 
     const { habit } = s.flow;
     if (habit && s.flow.links.length >= 3) {
       add("ink", () => [h2("I can finish your sentences"),
         note(`${habit.from} then ${habit.to}: ${plural(habit.count, "time")}. After ${habit.from}, your hands go there ${habit.share}% of the time.`),
-        flowChart(s.flow)], { split: true, post: `My muscle memory: after ${habit.from}, I type ${habit.to}.` });
+        flowChart(s.flow)], { split: true, post: `Apparently I often type ${habit.to} right after ${habit.from}.` });
     }
 
     if (s.bubbles.length >= 5) {
@@ -336,19 +400,19 @@
         const title = h2("Everything you reached for"), key = legend(used);
         key.classList.add("wide");
         return [title, chart, readout, key];
-      }, { post: "My whole terminal toolbox, to scale." });
+      }, { post: "Here are the tools I use in my terminal, sized by how often." });
     }
 
     if (s.categories.length > 1) {
       add("paper", () => {
         const all = s.categories.reduce((sum, c) => sum + c[1], 0);
-        return [h2("What you were really doing"), el("div", "bands", ...s.categories.map(([name, count], i) => {
+        return [h2(`What you were really doing ${during}`), el("div", "bands", ...s.categories.map(([name, count], i) => {
           const colour = COLORS[Wrapped.GENRES.indexOf(name)];
           const band = el("div", "", el("b", "", name), el("small", "", `${Math.round((count / all) * 100)}%`));
           band.style.cssText = `flex-grow:${count};background:${colour};color:${[BLUE, GREEN, "#8a5cd1", "#b5651d", "#d6336c"].includes(colour) ? PAPER : INK};animation-delay:${i * 0.12}s`;
           return band;
         }))];
-      }, { post: `What I really do in the terminal: mostly ${s.categories[0][0].toLowerCase()}.` });
+      }, { post: `Most of my time in the terminal goes to ${s.categories[0][0].toLowerCase()}.` });
     }
 
     if (s.tape.length >= 40) {
@@ -362,23 +426,23 @@
         }));
         return [h2("Every line, in the order you gave it to me"), tape, el("div", "ends", el("span", "", "oldest"), el("span", "", "newest")),
           legend([...new Set(s.tape)].sort((a, b) => a - b))];
-      }, { post: "My shell history, one stripe at a time." });
+      }, { post: "This is my shell history from start to finish, one stripe per command." });
     }
 
-    if (s.tool) add("pink", () => [h2(`What you and ${s.tool.name} got up to`), barList(s.tool.subs)], { post: `What I actually do with ${s.tool.name}.` });
-    if (s.dirs.length > 1) add("sun", () => [h2("Where you kept taking me"), barList(s.dirs)], { post: "Where my terminal spends its time.", caution: "Shows real folder names. Look before you post." });
+    if (s.tool) add("pink", () => [h2(`What you and ${s.tool.name} got up to`), barList(s.tool.subs)], { post: `This is how I use ${s.tool.name}.` });
+    if (s.dirs.length > 1) add("sun", () => [h2("Where you kept taking me"), barList(s.dirs)], { post: "These are the folders I open most.", caution: "Shows real folder names. Look before you post." });
 
     if (s.time) {
       const { hours, weekdays, days, busiest, activeDays, streak } = s.time;
       const peak = hours.indexOf(Math.max(...hours));
       const mood = peak < 5 ? "Night owl." : peak < 12 ? "Morning person." : peak < 18 ? "Afternoon operator." : "Evening hacker.";
-      add("ink", () => [h2(mood), giant(`${String(peak).padStart(2, "0")}:00`, 12), note("Your busiest hour of the day."), clock(hours)], { split: true, post: `My busiest terminal hour is ${String(peak).padStart(2, "0")}:00. ${mood}` });
+      add("ink", () => [h2(mood), giant(`${String(peak).padStart(2, "0")}:00`, 12), note("Your busiest hour of the day."), clock(hours)], { split: true, post: `I use my terminal most around ${String(peak).padStart(2, "0")}:00.` });
       add("red", () => {
         const day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekdays.indexOf(Math.max(...weekdays))];
         const date = new Date(`${busiest[0]}T12:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
         return [h2(`Your biggest day was ${date}.`), heatmap(days),
           note(`${plural(busiest[1], "command")} that day. Active on ${plural(activeDays, "day")}, longest streak ${plural(streak, "day")}. ${day} is your favourite weekday.`)];
-      }, { post: `My longest terminal streak: ${plural(streak, "day")}.` });
+      }, { post: `My longest streak of using the terminal was ${plural(streak, "day")}.` });
     }
 
     add("blue", () => [h2("Some figures for your records"), el("div", "figures", ...[
@@ -388,7 +452,7 @@
       const n = el("b");
       countUp(n, value);
       return el("div", "", n, el("span", "", label));
-    })), note(`${s.repeated}% of your lines were exact reruns.`)], { post: `${fmt(s.sudo)} sudos and ${fmt(s.pipes)} pipes later.` });
+    })), note(`${s.repeated}% of your lines were exact reruns.`)], { post: `I used sudo ${plural(s.sudo, "time")} and wrote ${plural(s.pipes, "pipe")}.` });
 
     if (s.typos.length) {
       const [bad, count, good] = s.typos[0];
@@ -410,7 +474,7 @@
         }
         return [h2("I knew what you meant"), word, note(`You typed “${bad}” when you meant “${good}”, ${plural(count, "time")}.`),
           note(s.typos.slice(1).map(([b, c]) => `${b} ×${c}`).join("   "))];
-      }, { post: `I typed "${bad}" instead of "${good}" ${plural(count, "time")}.` });
+      }, { post: `I typed "${bad}" when I meant "${good}" ${plural(count, "time")}.` });
     }
 
     if (s.ideas.length) {
@@ -425,16 +489,16 @@
           copy.onclick = () => navigator.clipboard.writeText(syntax(idea)).then(() => (copy.textContent = "Copied"), () => (copy.textContent = "Select it"));
           return el("li", "", el("code", "", syntax(idea), el("small", "", `typed ${fmt(idea.count)} times in full`)), copy);
         }))];
-      }, { hold: true, post: "My shell says I could be typing a lot less.", caution: "Shows commands you ran. Look before you post." });
+      }, { hold: true, post: "Turns out a few aliases would save me a lot of typing.", caution: "Shows commands you ran. Look before you post." });
     }
 
     const noticed = confessions(s).slice(0, 6);
     if (noticed.length >= 2) {
-      add("sun", () => [h2("Things I never brought up"), el("ul", "confessions", ...noticed.map(([n, text]) => el("li", "", el("b", "", fmt(n)), el("span", "", text))))], { post: "Things my shell never brought up. Until now." });
+      add("sun", () => [h2("Things I never brought up"), el("ul", "confessions", ...noticed.map(([n, text]) => el("li", "", el("b", "", fmt(n)), el("span", "", text))))], { post: "A few terminal habits I had not noticed before." });
     }
 
-    add("red", () => [h2("If someone asked me about you, I’d say"), giant(s.persona, 13), note(s.tagline), emblem(s)], { split: true, post: `My shell says I'm ${s.persona}. ${s.tagline}` });
-    add("ink", () => [receipt(s, year, who)], { hold: true, post: `I'm ${s.persona}. Here's the receipt for ${fmt(s.total)} shell commands.` });
+    add("red", () => [h2("If someone asked me about you, I’d say"), giant(s.persona, 13), note(s.tagline), emblem(s)], { split: true, post: `I got "${s.persona}" as my shell personality.` });
+    add("ink", () => [receipt(s, year, who)], { hold: true, post: `Here is the receipt for ${fmt(s.total)} commands. I got "${s.persona}".` });
     return scenes;
   }
 

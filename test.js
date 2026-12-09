@@ -71,3 +71,12 @@ test("notices habits without exposing commit messages or arguments", () => {
   assert.strictEqual(habits.sudoBang, 1);
   assert.strictEqual(firstCommand, "ls");
 });
+
+test("builds a reel by month when dated, by chapter when not", () => {
+  const at = (d, cmd) => Array(12).fill(`: ${Date.parse(d) / 1000}:0;${cmd}`);
+  const dated = analyze(parseHistory([...at("2026-01-10T12:00", "cargo build"), ...at("2026-02-10T12:00", "docker ps")].join("\n")), 2026);
+  assert.deepStrictEqual(dated.reel.map((r) => [r.key, r.name]), [[0, "cargo"], [1, "docker"]]);
+  const undated = analyze(parseHistory([...Array(40).fill("make"), ...Array(40).fill("node x")].join("\n")));
+  assert.strictEqual(undated.dated, false);
+  assert.deepStrictEqual(undated.reel.map((r) => r.name), ["make", "make", "node", "node"]);
+});

@@ -33,11 +33,20 @@
   }
 
   let toastTimer = null;
-  function say(message, link) {
+  function say(message) {
     clearTimeout(toastTimer);
-    $("toast").replaceChildren(...(link ? [message, link] : [message]));
+    $("toast").textContent = message;
     if (message) toastTimer = setTimeout(() => say(""), 9000);
   }
+
+  // One line about the slide, then the same few sentences for every post.
+  const postText = (line) => [
+    line,
+    `I made a ${year ? year + " " : ""}rewind of my shell history with Scrollback. It runs in the browser, so the file stays on your computer.`,
+    "https://shell-wrapped.krishnassh.com",
+    "#shellwrapped",
+    "cc: @krishnassh",
+  ].join("\n\n");
 
   function picture() {
     const scene = scenes[index];
@@ -45,7 +54,7 @@
     return {
       canvas: Share.render(scene, { fit, mark }),
       filename: `scrollback-${year || "all-time"}-${String(index + 1).padStart(2, "0")}.png`,
-      text: `${scene.post} #Scrollback`,
+      text: postText(scene.post),
     };
   }
 
@@ -53,7 +62,7 @@
     setPaused(true);
     try {
       const { canvas, filename, text } = picture();
-      if (action === "post") await Share.post(canvas, text, filename, say);
+      if (action === "post") await Share.post(canvas, text, filename);
       else { await Share.download(canvas, filename); say("Saved to your downloads."); }
     } catch (err) {
       say(`Couldn't make that picture: ${err.message}`);
@@ -155,7 +164,8 @@
     const code = (t) => el("code", "", t);
     const since = s.since && new Date(s.since * 1000).toLocaleDateString("en-US", { month: "long", year: "numeric" });
     const [top, plays] = s.top[0];
-    const button = el("button", "", "Alright, show me");
+    const now = new Date().getFullYear();
+    const button = el("button", "", year ? `◀◀ Rewind my ${year}` : "◀◀ Rewind it all");
     button.id = "open";
     button.onclick = () => {
       render(year); // picks up a name typed since the letter was written
@@ -164,8 +174,8 @@
       show(0);
     };
     const parts = [
-      p(`It’s me, ${name}. I’ve been going through my notes: `, el("b", "", `${fmt(s.total)} lines`),
-        year ? ` from you in ${year}.` : since ? ` from you since ${since}.` : " you’ve asked me to run."),
+      p(`It’s me, ${name}. I went back through ${year === now ? "this year" : year || "everything"}: `, el("b", "", `${fmt(s.total)} lines`),
+        year ? " of you asking me for things." : since ? ` since ${since}.` : ". I didn’t note the dates, so that’s all I have, not just this year."),
       p("You typed ", code(top), ` ${fmt(plays)} times. I’m not judging. I’m just saying I noticed.`),
     ];
     if (s.typos.length) {
@@ -174,7 +184,7 @@
     }
     const [note] = Scenes.confessions(s);
     if (note) parts.push(p(`And then there are the ${fmt(note[0])} ${note[1]}`));
-    parts.push(p("There’s more. I made you something."), button);
+    parts.push(p("There’s more. I cut it all onto a tape."), button);
     $("body").replaceChildren(...parts);
     $("sign").lastChild.textContent = name;
     $("from").textContent = isDemo ? "a demo, not your history" : host ? `sent from ${host}` : "";
@@ -239,6 +249,7 @@
 
   $("file").onchange = (e) => { readFiles([...e.target.files]); e.target.value = ""; };
   $("demo").onclick = demo;
+  for (const node of document.querySelectorAll(".yr")) node.textContent = new Date().getFullYear();
   $("today").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   nameField.textContent = store.get() || "stranger";
   nameField.oninput = () => { if (!isDemo) store.set(nameField.textContent.trim().slice(0, 30)); };
@@ -261,7 +272,7 @@
   $("pause").onclick = () => setPaused(!paused);
   $("close").onclick = () => { clearTimeout(jump); $("story").hidden = true; $("start").hidden = false; };
   document.addEventListener("keydown", (e) => {
-    if ($("story").hidden || e.target.tagName === "SELECT") return;
+    if ($("story").hidden || e.target.tagName === "SELECT" || document.querySelector("dialog[open]")) return;
     if (e.key === "ArrowRight") show(index + 1);
     else if (e.key === "ArrowLeft") show(index - 1);
     else if (e.key === "Escape") $("close").click();

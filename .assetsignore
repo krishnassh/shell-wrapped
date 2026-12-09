@@ -1,6 +1,7 @@
 # Publish only what the page loads. Everything else stays off the web.
 *
 !/index.html
+!/og.png
 !/style.css
 !/analyze.js
 !/scenes.js

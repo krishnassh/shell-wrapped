@@ -49,7 +49,7 @@ dd { overflow-wrap: anywhere; }
 
 .heap { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; min-width: 0; }
 #pile { flex: 1; min-height: 0; position: relative; overflow: hidden; }
-#pile span { position: absolute; left: 0; top: 0; font-family: var(--mono); font-weight: 700; line-height: 1; white-space: nowrap; padding: .38em .5em; border: 2px solid var(--ink); border-radius: .22em; cursor: grab; touch-action: none; user-select: none; will-change: transform; }
+#pile span { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; font-family: var(--mono); font-weight: 700; line-height: 1; white-space: nowrap; padding: .38em .5em; border: 2px solid var(--ink); border-radius: .22em; cursor: grab; touch-action: none; user-select: none; will-change: transform; }
 #pile span:active { cursor: grabbing; }
 #pilenote { font: 400 .68rem var(--mono); text-align: center; padding: .8rem 1rem; border-top: 2px solid var(--ink); background: var(--paper); }
 /* the shell writes the letter a word at a time */
@@ -96,8 +96,20 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
 #share button { padding: .6rem .9rem; white-space: nowrap; }
 #post { background: var(--fg); color: var(--bg); }
 #toast { position: absolute; left: 50%; bottom: calc(100% + .6rem); translate: -50% 0; width: max-content; max-width: 100%; text-align: center; font: 500 .68rem/1.6 var(--mono); background: var(--ink); color: var(--paper); padding: .5rem .9rem; }
-#toast a { color: var(--sun); margin-left: .6rem; }
 #toast:empty { display: none; }
+
+/* the "now paste it" step before X opens */
+dialog.post { margin: auto; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); padding: 1.25rem; width: min(40rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); box-shadow: .6rem .6rem 0 var(--ink); }
+dialog.post[open] { display: flex; flex-wrap: wrap; gap: 1.25rem; justify-content: center; }
+dialog.post::backdrop { background: rgb(24 22 19 / .72); }
+dialog.post img { width: auto; height: min(18rem, 42dvh); border: 2px solid var(--ink); }
+dialog.post > div { flex: 1 1 15rem; display: grid; gap: .9rem; align-content: center; }
+dialog.post h2 { font-size: 1.8rem; }
+dialog.post p { font: 400 .8rem/1.7 var(--mono); }
+dialog.post .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+dialog.post .go { font: 700 .8rem var(--mono); background: var(--ink); color: var(--paper); padding: .65rem 1.2rem; border-radius: 99px; text-decoration: none; }
+dialog.post button { color: var(--ink); }
+dialog.post button:hover { background: var(--ink); color: var(--paper); }
 
 /* a 4:5 sheet, laid out off screen to be photographed */
 .export { position: fixed; left: -10000px; top: 0; width: 540px; height: 675px; padding: 36px 36px 66px; display: grid; grid-template-rows: minmax(0, 1fr); color: var(--fg); }
@@ -140,6 +152,16 @@ h2 { font-size: clamp(1.8rem, 7cqmin, 4.6rem); line-height: 1; letter-spacing: -
 .bands small { font: 600 .75rem var(--mono); }
 
 .scene.over { position: relative; z-index: 1; text-align: center; justify-items: center; }
+
+/* the rewind */
+.cassette.art { max-height: 38cqh; width: min(100%, 34rem); }
+.cassette .reel { animation: spin 1.1s linear infinite reverse; }
+.counter { font: 800 clamp(1.3rem, 5.5cqmin, 2.8rem) var(--mono); font-stretch: 75%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.reelist { list-style: none; columns: 2 18rem; column-gap: 3rem; }
+.reelist li { break-inside: avoid; display: grid; grid-template-columns: 8.5ch minmax(0, 1fr) auto; gap: .8rem; align-items: baseline; padding: clamp(.2rem, .8cqh, .55rem) 0; border-bottom: 1.5px solid color-mix(in srgb, var(--fg) 35%, transparent); animation: rise .5s both; }
+.reelist span { font: 400 .68rem var(--mono); }
+.reelist b { font-size: clamp(1.1rem, 4.4cqmin, 2.4rem); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.reelist small { font: 500 .68rem var(--mono); }
 
 /* quiz */
 .choices { display: grid; gap: .7rem; max-width: 30rem; width: 100%; }

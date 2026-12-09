@@ -200,7 +200,7 @@
       ctx.font = "600 11px Martian, monospace";
       ctx.textBaseline = "alphabetic";
       ctx.textAlign = "left";
-      ctx.fillText("SCROLLBACK", 36, H - 28);
+      ctx.fillText("SCROLLBACK REWIND", 36, H - 28);
       ctx.textAlign = "right";
       ctx.fillText(mark, W - 36, H - 28, W / 2);
       return canvas;
@@ -219,34 +219,47 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  // X's web composer cannot be handed a picture by a link. Phones get the share
-  // sheet; elsewhere the image goes to the clipboard (or downloads) and the
-  // composer opens with the words filled in.
-  async function post(canvas, text, filename, say) {
-    const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+  // X's web composer takes text from a link but never a picture. Phones get the
+  // share sheet, which does carry it. Elsewhere the picture is copied and the
+  // person is told to paste it *before* X opens and covers this page.
+  async function post(canvas, text, filename) {
     if (matchMedia("(pointer: coarse)").matches && navigator.canShare) {
-      const blob = await toBlob(canvas);
-      const data = { files: [new File([blob], filename, { type: "image/png" })], text };
+      const data = { files: [new File([await toBlob(canvas)], filename, { type: "image/png" })], text };
       if (navigator.canShare(data)) {
         try { await navigator.share(data); return; }
         catch (err) { if (err.name === "AbortError") return; }
       }
     }
-    let how;
+    let copied = true;
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob(canvas) })]);
-      how = "Image copied. Paste it into your post.";
     } catch {
+      copied = false;
       await download(canvas, filename);
-      how = "Image downloaded. Attach it to your post.";
     }
-    const tab = window.open(intent, "_blank");
-    if (tab) { tab.opener = null; say(how); return; }
-    const link = el("a", "", "Open X");
-    link.href = intent;
-    link.target = "_blank";
-    link.rel = "noopener";
-    say(how, link);
+    const keys = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ V" : "Ctrl + V";
+    ask(canvas, text, filename, copied
+      ? ["Your picture is copied.", `X can’t receive it from a link. Click in the post box and press ${keys}.`]
+      : ["Your picture is in your downloads.", "X can’t receive it from a link. Drag the file into the post box."]);
+  }
+
+  function ask(canvas, text, filename, [title, how]) {
+    const preview = el("img");
+    preview.src = canvas.toDataURL("image/png");
+    preview.alt = "The picture to attach";
+    const open = el("a", "go", "Open X");
+    open.href = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+    open.target = "_blank";
+    open.rel = "noopener";
+    const save = el("button", "", "Download it too");
+    save.onclick = () => download(canvas, filename);
+    const close = el("button", "", "Close");
+    const dialog = el("dialog", "post", preview, el("div", "", el("h2", "", title), el("p", "", how), el("div", "row", open, save, close)));
+    close.onclick = () => dialog.close();
+    open.onclick = () => setTimeout(() => dialog.close(), 100);
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   window.Share = { render, download, post };
