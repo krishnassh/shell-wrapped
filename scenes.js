@@ -206,5 +206,66 @@
   }
 
   // ---------- the receipt ----------
+  function receipt(s, year, who) {
+    const W = 760, rows = s.top.slice(0, 8);
+    const c = el("canvas");
+    c.width = W;
+    c.height = 1000 + rows.length * 46;
+    c.setAttribute("role", "img");
+    c.setAttribute("aria-label", `Receipt: ${s.persona}, ${s.total} commands, top command ${s.top[0][0]}`);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fbf8f1";
+    g.beginPath();
+    g.moveTo(0, 18);
+    for (let x = 0; x < W; x += 38) g.lineTo(x + 19, 0), g.lineTo(x + 38, 18);
+    g.lineTo(W, c.height - 18);
+    for (let x = W; x > 0; x -= 38) g.lineTo(x - 19, c.height), g.lineTo(x - 38, c.height - 18);
+    g.fill();
+    g.fillStyle = INK;
+    let y = 120;
+    const text = (t, x, size, { align = "left", weight = 400, font = "Martian", max = W - 120 } = {}) => {
+      g.font = `${weight} ${size}px ${font}, monospace`;
+      g.textAlign = align;
+      g.fillText(t, x, y, max);
+    };
+    const rule = () => {
+      for (let x = 60; x < W - 60; x += 18) g.fillRect(x, y, 10, 2);
+      y += 52;
+    };
+    text("SCROLLBACK", W / 2, 76, { align: "center", weight: 800, font: "Brico" });
+    y += 44;
+    const when = year ? `THE ${year} PRESSING` : "THE ALL TIME PRESSING";
+    text(who ? `${when} · SERVED TO ${who.toUpperCase()}` : when, W / 2, 20, { align: "center" });
+    y += 40;
+    rule();
+    text("QTY", 60, 18);
+    text("ITEM", 200, 18);
+    y += 46;
+    for (const [name, count] of rows) {
+      text(fmt(count), 60, 23, { max: 125 });
+      text(name, 200, 23, { weight: 700, max: 500 });
+      y += 46;
+    }
+    y += 6;
+    rule();
+    for (const [label, value] of [["LINES TYPED", s.total], ["CHARACTERS", s.keys], ["DIFFERENT PROGRAMS", s.unique], ["TIMES AS ROOT", s.sudo], ["PIPES", s.pipes]]) {
+      text(label, 60, 21);
+      text(fmt(value), W - 60, 21, { align: "right", weight: 700 });
+      y += 42;
+    }
+    y += 10;
+    rule();
+    text("YOU ARE", W / 2, 20, { align: "center" });
+    y += 80;
+    text(s.persona.toUpperCase(), W / 2, 72, { align: "center", weight: 800, font: "Brico" });
+    y += 55;
+    // barcode drawn from the genres of the history itself
+    const bar = (W - 120) / s.tape.length;
+    s.tape.forEach((genre, i) => g.fillRect(60 + i * bar, y, Math.max(1, bar * (0.25 + (genre % 4) * 0.22)), 90));
+    y += 130;
+    text("NO REFUNDS ON rm -rf", W / 2, 19, { align: "center" });
+    return c;
+  }
+
   window.Scenes = { build, el, confessions, emblem, setStill, COLORS };
 })();
