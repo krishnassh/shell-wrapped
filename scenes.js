@@ -267,5 +267,176 @@
     return c;
   }
 
+  // ---------- the running order ----------
+  // Each scene: { theme, make() -> nodes, split?, hold?, backdrop?(), after?() }
+  function build(s, { year, shell, next, who }) {
+    const scenes = [];
+    const add = (theme, make, extra = {}) => scenes.push({ theme: THEMES[theme], make, ...extra });
+    const [first, plays] = s.top[0];
+
+    add("paper", () => {
+      const n = giant("0", 20);
+      countUp(n, s.total);
+      return [h2(`${who ? who + ", you" : "You"} asked a lot of me${year ? " in " + year : ""}.`), n,
+        note(`commands. ${fmt(s.keys)} characters. ${plural(s.unique, "different program")}.`)];
+    }, {
+      over: true,
+      post: `I ran ${fmt(s.total)} shell commands${year ? " in " + year : ""}.`,
+      backdrop: () => el("div", "rain", ...Array.from({ length: 8 }, (_, row) => {
+        const names = s.bubbles.slice(0, 30).map((b) => b[0]);
+        const line = Array.from({ length: 14 }, (_, i) => names[(i * 3 + row * 5) % names.length]).join("  ") + "  ";
+        return el("div", "", line + line);
+      })),
+    });
+
+    if (s.top.length >= 3) {
+      add("sun", () => {
+        const options = s.top.slice(0, 3).map((t) => t[0]).sort((a, b) => a.localeCompare(b));
+        const verdict = note("Take a guess.");
+        const buttons = options.map((name) => {
+          const button = el("button", "", name);
+          button.onclick = () => {
+            for (const b of buttons) {
+              b.disabled = true;
+              b.className = b.textContent === first ? "right" : b === button ? "wrong" : "";
+            }
+            verdict.textContent = name === first ? "You know yourself." : `Not quite. It was ${first}.`;
+            next(1700);
+          };
+          return button;
+        });
+        return [h2("Be honest. What do you think you typed most?"), el("div", "choices", ...buttons), verdict];
+      }, { hold: true, noShare: true });
+    }
+
+    add("blue", () => {
+      const disc = el("div", "record art", el("div", "label", first.slice(0, 10)));
+      return [h2("It was this. It was always this."), giant(first, 22), note(`${plural(plays, "play")}. ${Math.max(1, Math.round((plays / s.invocations) * 100))}% of every program you ran.`), disc];
+    }, { split: true, post: `My most used command: ${first}, ${fmt(plays)} times.` });
+
+    add("paper", () => {
+      const title = h2("Our greatest hits");
+      return [title, el("ol", "tracks", ...s.top.map(([name, count], i) => el("li", "",
+        el("span", "no", `${i < 5 ? "A" : "B"}${(i % 5) + 1}`), el("span", "name", name), el("span", "dots"), el("span", "plays", fmt(count)))))];
+    }, { post: `My top commands: ${s.top.slice(0, 5).map((t) => t[0]).join(", ")}.` });
+
+    const { habit } = s.flow;
+    if (habit && s.flow.links.length >= 3) {
+      add("ink", () => [h2("I can finish your sentences"),
+        note(`${habit.from} then ${habit.to}: ${plural(habit.count, "time")}. After ${habit.from}, your hands go there ${habit.share}% of the time.`),
+        flowChart(s.flow)], { split: true, post: `My muscle memory: after ${habit.from}, I type ${habit.to}.` });
+    }
+
+    if (s.bubbles.length >= 5) {
+      add("paper", () => {
+        const readout = el("p", "readout", "Touch a circle.");
+        const used = [...new Set(s.bubbles.map((b) => b[2]))].sort((a, b) => a - b);
+        const chart = bubbleChart(s.bubbles, readout);
+        chart.classList.add("wide");
+        const title = h2("Everything you reached for"), key = legend(used);
+        key.classList.add("wide");
+        return [title, chart, readout, key];
+      }, { post: "My whole terminal toolbox, to scale." });
+    }
+
+    if (s.categories.length > 1) {
+      add("paper", () => {
+        const all = s.categories.reduce((sum, c) => sum + c[1], 0);
+        return [h2("What you were really doing"), el("div", "bands", ...s.categories.map(([name, count], i) => {
+          const colour = COLORS[Wrapped.GENRES.indexOf(name)];
+          const band = el("div", "", el("b", "", name), el("small", "", `${Math.round((count / all) * 100)}%`));
+          band.style.cssText = `flex-grow:${count};background:${colour};color:${[BLUE, GREEN, "#8a5cd1", "#b5651d", "#d6336c"].includes(colour) ? PAPER : INK};animation-delay:${i * 0.12}s`;
+          return band;
+        }))];
+      }, { post: `What I really do in the terminal: mostly ${s.categories[0][0].toLowerCase()}.` });
+    }
+
+    if (s.tape.length >= 40) {
+      add("paper", () => {
+        const tape = el("div", "tape", ...s.tape.map((genre, i) => {
+          const stripe = el("i");
+          stripe.style.background = COLORS[genre];
+          stripe.style.animationDelay = `${(i / s.tape.length) * 1.2}s`;
+          stripe.title = Wrapped.GENRES[genre];
+          return stripe;
+        }));
+        return [h2("Every line, in the order you gave it to me"), tape, el("div", "ends", el("span", "", "oldest"), el("span", "", "newest")),
+          legend([...new Set(s.tape)].sort((a, b) => a - b))];
+      }, { post: "My shell history, one stripe at a time." });
+    }
+
+    if (s.tool) add("pink", () => [h2(`What you and ${s.tool.name} got up to`), barList(s.tool.subs)], { post: `What I actually do with ${s.tool.name}.` });
+    if (s.dirs.length > 1) add("sun", () => [h2("Where you kept taking me"), barList(s.dirs)], { post: "Where my terminal spends its time.", caution: "Shows real folder names. Look before you post." });
+
+    if (s.time) {
+      const { hours, weekdays, days, busiest, activeDays, streak } = s.time;
+      const peak = hours.indexOf(Math.max(...hours));
+      const mood = peak < 5 ? "Night owl." : peak < 12 ? "Morning person." : peak < 18 ? "Afternoon operator." : "Evening hacker.";
+      add("ink", () => [h2(mood), giant(`${String(peak).padStart(2, "0")}:00`, 12), note("Your busiest hour of the day."), clock(hours)], { split: true, post: `My busiest terminal hour is ${String(peak).padStart(2, "0")}:00. ${mood}` });
+      add("red", () => {
+        const day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekdays.indexOf(Math.max(...weekdays))];
+        const date = new Date(`${busiest[0]}T12:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+        return [h2(`Your biggest day was ${date}.`), heatmap(days),
+          note(`${plural(busiest[1], "command")} that day. Active on ${plural(activeDays, "day")}, longest streak ${plural(streak, "day")}. ${day} is your favourite weekday.`)];
+      }, { post: `My longest terminal streak: ${plural(streak, "day")}.` });
+    }
+
+    add("blue", () => [h2("Some figures for your records"), el("div", "figures", ...[
+      [s.sudo, "times you reached for root"], [s.pipes, "pipes laid"],
+      [s.longestPipe, "commands in your longest pipeline"], [s.longest, "characters in your longest line"],
+    ].map(([value, label]) => {
+      const n = el("b");
+      countUp(n, value);
+      return el("div", "", n, el("span", "", label));
+    })), note(`${s.repeated}% of your lines were exact reruns.`)], { post: `${fmt(s.sudo)} sudos and ${fmt(s.pipes)} pipes later.` });
+
+    if (s.typos.length) {
+      const [bad, count, good] = s.typos[0];
+      add("paper", () => {
+        const word = el("div", "typo", reduced ? `${bad} → ${good}` : "");
+        if (!reduced) {
+          // type the typo, rub it out, type what was meant
+          const frames = [
+            ...Array.from(bad, (_, i) => bad.slice(0, i + 1)), ...Array(5).fill(bad),
+            ...Array.from(bad, (_, i) => bad.slice(0, bad.length - i - 1)),
+            ...Array.from(good, (_, i) => good.slice(0, i + 1)),
+          ];
+          let i = 0;
+          const type = () => {
+            word.textContent = frames[i++];
+            if (i < frames.length && word.isConnected) setTimeout(type, 150);
+          };
+          setTimeout(type, 500);
+        }
+        return [h2("I knew what you meant"), word, note(`You typed “${bad}” when you meant “${good}”, ${plural(count, "time")}.`),
+          note(s.typos.slice(1).map(([b, c]) => `${b} ×${c}`).join("   "))];
+      }, { post: `I typed "${bad}" instead of "${good}" ${plural(count, "time")}.` });
+    }
+
+    if (s.ideas.length) {
+      add("green", () => {
+        const syntax = ({ name, line }) =>
+          shell === "powershell" ? `function ${name} { ${line} @args }`
+          : shell === "fish" ? `abbr -a ${name} '${line}'`
+          : `alias ${name}='${line}'`;
+        const saved = s.ideas.reduce((sum, i) => sum + i.saved, 0);
+        return [h2(`You never asked, but I could’ve saved you ${fmt(saved)} keystrokes.`), el("ul", "ideas", ...s.ideas.map((idea) => {
+          const copy = el("button", "", "Copy");
+          copy.onclick = () => navigator.clipboard.writeText(syntax(idea)).then(() => (copy.textContent = "Copied"), () => (copy.textContent = "Select it"));
+          return el("li", "", el("code", "", syntax(idea), el("small", "", `typed ${fmt(idea.count)} times in full`)), copy);
+        }))];
+      }, { hold: true, post: "My shell says I could be typing a lot less.", caution: "Shows commands you ran. Look before you post." });
+    }
+
+    const noticed = confessions(s).slice(0, 6);
+    if (noticed.length >= 2) {
+      add("sun", () => [h2("Things I never brought up"), el("ul", "confessions", ...noticed.map(([n, text]) => el("li", "", el("b", "", fmt(n)), el("span", "", text))))], { post: "Things my shell never brought up. Until now." });
+    }
+
+    add("red", () => [h2("If someone asked me about you, I’d say"), giant(s.persona, 13), note(s.tagline), emblem(s)], { split: true, post: `My shell says I'm ${s.persona}. ${s.tagline}` });
+    add("ink", () => [receipt(s, year, who)], { hold: true, post: `I'm ${s.persona}. Here's the receipt for ${fmt(s.total)} shell commands.` });
+    return scenes;
+  }
+
   window.Scenes = { build, el, confessions, emblem, setStill, COLORS };
 })();
