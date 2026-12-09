@@ -157,5 +157,57 @@
     ctx.restore();
   }
 
+  // scene -> canvas. `fit` sizes the giant headlines, `mark` is the footer line.
+  function render(scene, { fit, mark }) {
+    const [bg, fg, accent] = scene.theme;
+    Scenes.setStill(true); // final numbers and words, not the first animation frame
+    const body = el("div", `scene${scene.over ? " over" : ""}`, ...scene.make());
+    Scenes.setStill(false);
+    const stage = el("div", "stage", body);
+    const root = el("div", "export", stage);
+    root.setAttribute("aria-hidden", "true");
+    root.style.cssText = `--bg:${bg};--fg:${fg};--accent:${accent}`;
+    document.body.append(root);
+    try {
+      fit(stage);
+      for (const animation of root.getAnimations({ subtree: true })) {
+        if (animation.effect.getTiming().iterations === Infinity) { animation.pause(); animation.currentTime = 0; }
+        else animation.finish();
+      }
+      const canvas = el("canvas");
+      canvas.width = W * SCALE;
+      canvas.height = H * SCALE;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (scene.backdrop) paintRain(ctx, scene.backdrop(), fg);
+
+      // shrink anything taller than the picture so nothing is cut off
+      const area = stage.getBoundingClientRect();
+      const content = body.getBoundingClientRect();
+      const k = Math.min(1, area.height / content.height);
+      const base = new DOMMatrix()
+        .scale(SCALE)
+        .translate(W / 2, area.top - root.getBoundingClientRect().top + area.height / 2)
+        .scale(k)
+        .translate(-(content.left + content.width / 2), -(content.top + content.height / 2));
+      paint(ctx, body, base);
+
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = fg;
+      ctx.fillRect(36, H - 52, W - 72, 1.5);
+      ctx.font = "600 11px Martian, monospace";
+      ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "left";
+      ctx.fillText("SCROLLBACK", 36, H - 28);
+      ctx.textAlign = "right";
+      ctx.fillText(mark, W - 36, H - 28, W / 2);
+      return canvas;
+    } finally {
+      root.remove();
+    }
+  }
+
   window.Share = { render, download, post };
 })();
