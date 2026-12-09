@@ -95,6 +95,17 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
 #share { display: flex; gap: .5rem; }
 #share button { padding: .6rem .9rem; white-space: nowrap; }
 #post { background: var(--fg); color: var(--bg); }
+@media (max-width: 480px) {
+  #prev, #next { width: 2.6rem; }
+  #share { gap: .3rem; }
+  #share button { padding: .6rem .55rem; font-size: .66rem; }
+}
+@media (max-width: 360px) {
+  footer { gap: .2rem; }
+  #prev, #next { width: 2.1rem; padding-inline: 0; }
+  #share { gap: .2rem; }
+  #share button { padding: .55rem .35rem; font-size: .58rem; }
+}
 #toast { position: absolute; left: 50%; bottom: calc(100% + .6rem); translate: -50% 0; width: max-content; max-width: 100%; text-align: center; font: 500 .68rem/1.6 var(--mono); background: var(--ink); color: var(--paper); padding: .5rem .9rem; }
 #toast:empty { display: none; }
 

@@ -219,6 +219,9 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  // Must be called straight from a click, so the browser allows the clipboard.
+  const copy = (canvas) => navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob(canvas) })]);
+
   // X's web composer takes text from a link but never a picture. Phones get the
   // share sheet, which does carry it. Elsewhere the picture is copied and the
   // person is told to paste it *before* X opens and covers this page.
@@ -232,7 +235,7 @@
     }
     let copied = true;
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob(canvas) })]);
+      await copy(canvas);
     } catch {
       copied = false;
       await download(canvas, filename);
@@ -262,5 +265,5 @@
     dialog.showModal();
   }
 
-  window.Share = { render, download, post };
+  window.Share = { render, download, copy, post };
 })();

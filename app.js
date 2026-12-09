@@ -63,6 +63,10 @@
     try {
       const { canvas, filename, text } = picture();
       if (action === "post") await Share.post(canvas, text, filename);
+      else if (action === "copy") {
+        try { await Share.copy(canvas); say("Picture copied. Paste it anywhere."); }
+        catch { say("This browser won’t copy pictures. Use Download instead."); }
+      }
       else { await Share.download(canvas, filename); say("Saved to your downloads."); }
     } catch (err) {
       say(`Couldn't make that picture: ${err.message}`);
@@ -268,6 +272,7 @@
   $("prev").onclick = () => show(index - 1);
   $("next").onclick = () => show(index + 1);
   $("save").onclick = () => share("save");
+  $("copy").onclick = () => share("copy");
   $("post").onclick = () => share("post");
   $("pause").onclick = () => setPaused(!paused);
   $("close").onclick = () => { clearTimeout(jump); $("story").hidden = true; $("start").hidden = false; };

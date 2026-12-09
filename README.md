@@ -21,7 +21,7 @@ also reads aliases from your rc files, without running them.
 
 ## Share
 
-Every slide has **Download** (a 1080×1350 PNG) and **Post on X**. On phones the
+Every slide has **Download** (a 1080×1350 PNG), **Copy** and **Post on X**. On phones the
 share sheet opens with the picture. X's web composer cannot receive a picture
 from a link, so on desktop the picture is copied to your clipboard: open X from
 the prompt and paste. Nothing is posted for you.
