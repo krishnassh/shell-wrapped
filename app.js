@@ -110,4 +110,41 @@
     setPaused(reduced);
   }
 
+  const DARK = new Set(["#2434c9", "#17694a", "#8a5cd1", "#b5651d", "#d6336c", "#181613"]);
+  const block = (text, weight, colour) => ({ text, weight, colour, ink: DARK.has(colour) ? "#efe9dc" : "#181613" });
+
+  // Before there is a history, the heap is made of things everybody types.
+  function strangersHeap() {
+    const usual = ["git status", "ls", "cd ..", "sudo !!", "clear", "exit", "vim", "make", "grep", "ssh", "curl", "rm -rf", "man", "top", ":q!", "pwd", "history", "ping", "cat", "chmod +x"];
+    const weights = [2.1, 2.9, 2, 1.7, 1.8, 1.9, 1.8, 1.2, 1.4, 1.2, 1.2, 1.5, 1, 1.1, 1.6, 1, 1.1, 1, 1.3, 1];
+    const colours = ["#ff4b1f", "#2434c9", "#ffc21a", "#ff9dbb", "#efe9dc", "#17694a", "#181613"];
+    Pile.show($("pile"), usual.map((t, i) => block(t, weights[i], colours[i % colours.length])));
+    $("pilenote").textContent = "Commonly typed things. Grab one and throw it.";
+  }
+
+  function yourHeap(s) {
+    const most = s.bubbles[0][1];
+    Pile.show($("pile"), s.bubbles.slice(0, 32).map(([name, count, genre]) => block(name, 1 + 2.6 * Math.sqrt(count / most), Scenes.COLORS[genre])));
+    $("pilenote").textContent = `${isDemo ? "Sam’s" : "Your"} commands, sized by how often. Throw one.`;
+  }
+
+  // Reveal the letter word by word, as if it were being written.
+  function inscribe(root) {
+    let delay = 0.1;
+    const walk = (node) => {
+      for (const child of [...node.childNodes]) {
+        if (child.nodeType === 3) {
+          child.replaceWith(...child.data.split(/(\s+)/).filter(Boolean).map((part) => {
+            if (!part.trim()) return part;
+            const word = el("span", "w", part);
+            word.style.animationDelay = `${(delay += 0.028).toFixed(2)}s`;
+            return word;
+          }));
+        } else if (child.tagName === "BUTTON") child.style.animationDelay = `${(delay += 0.1).toFixed(2)}s`;
+        else walk(child);
+      }
+    };
+    walk(root);
+  }
+
 })();
