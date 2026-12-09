@@ -55,5 +55,62 @@
     }
   }
 
+  const draw = () => {
+    for (const b of bodies) b.node.style.transform = `translate(${b.x - b.w / 2}px, ${b.y - b.h / 2}px)`;
+  };
+
+  function loop() {
+    if (box.offsetParent !== null) { step(); draw(); } // idle while hidden
+    frame = requestAnimationFrame(loop);
+  }
+
+  function build() {
+    cancelAnimationFrame(frame);
+    box.replaceChildren();
+    W = box.clientWidth;
+    H = box.clientHeight;
+    bodies = [];
+    if (!W || !H) return;
+    // pick a type size so the heap fills a bit under half of the space
+    const area = items.reduce((sum, it) => sum + (it.text.length * 0.66 + 1.1) * 1.7 * it.weight ** 2, 0);
+    const unit = Math.sqrt((W * H * (W < 500 ? 0.33 : 0.4)) / area);
+    bodies = items.map((it, i) => {
+      const node = document.createElement("span");
+      node.textContent = it.text;
+      node.style.cssText = `background:${it.colour};color:${it.ink};font-size:${clamp(unit * it.weight, 11, W / (it.text.length * 0.66 + 1.4))}px`;
+      box.append(node);
+      return { node, w: node.offsetWidth, h: node.offsetHeight, wait: reduced ? 0 : i * 4 };
+    });
+    for (const b of bodies) {
+      b.x = b.px = b.w / 2 + Math.random() * Math.max(0, W - b.w);
+      b.y = b.py = -b.h;
+      b.node.onpointerdown = (e) => {
+        e.preventDefault();
+        held = b;
+        b.wait = 0;
+        b.node.setPointerCapture(e.pointerId);
+      };
+      b.node.onpointermove = (e) => {
+        if (held !== b) return;
+        const r = box.getBoundingClientRect();
+        b.px = b.x;
+        b.py = b.y;
+        b.x = clamp(e.clientX - r.left, b.w / 2, W - b.w / 2);
+        b.y = Math.min(e.clientY - r.top, H - b.h / 2);
+        if (reduced) draw();
+      };
+      b.node.onpointerup = b.node.onpointercancel = () => (held = null);
+    }
+    if (reduced) {
+      // no falling: drop them in a row at a time and show where they settle
+      bodies.forEach((b, i) => (b.y = b.py = H - b.h - i * 14));
+      for (let i = 0; i < 400; i++) step();
+      draw();
+    } else {
+      draw();
+      frame = requestAnimationFrame(loop);
+    }
+  }
+
   window.Pile = { show };
 })();
